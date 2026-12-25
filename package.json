@@ -1,0 +1,9 @@
+{
+  "name": "casual-studio-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local LAN preview server for Unity WebGL mobile builds",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs"
+  }
+}

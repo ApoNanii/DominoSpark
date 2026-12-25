@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f1220" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f1220;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      box-sizing: border-box;
+      background: #0f1220;
+    }
+    #unity-container {
+      position: relative;
+      width: min(100%, calc(100% * 9 / 16));
+      height: 100%;
+      max-width: calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16);
+      aspect-ratio: 9 / 16;
+      background: #14192b;
+      overflow: hidden;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+    }
+    @media (max-aspect-ratio: 9/16) {
+      #unity-container {
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        aspect-ratio: auto;
+        box-shadow: none;
+      }
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #14192b;
+      touch-action: none;
+    }
+    #loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #14192b;
+      color: #eef1ff;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+    #loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .loader-track {
+      width: 68%;
+      max-width: 240px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    #loader-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6c8cff, #4ee1b8);
+      transition: width 0.12s linear;
+    }
+    #loader-status {
+      font-size: 0.82rem;
+      color: #9aa4c7;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="unity-container">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading-overlay">
+        <div class="loader-title">{{{ PRODUCT_NAME }}}</div>
+        <div class="loader-track"><div id="loader-fill"></div></div>
+        <div id="loader-status">Chargement...</div>
+      </div>
+    </div>
+  </div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    (function () {
+      var canvas = document.querySelector("#unity-canvas");
+      var overlay = document.querySelector("#loading-overlay");
+      var fill = document.querySelector("#loader-fill");
+      var status = document.querySelector("#loader-status");
+
+      var config = {
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      createUnityInstance(canvas, config, function (progress) {
+        var pct = Math.round(progress * 100);
+        fill.style.width = pct + "%";
+        status.textContent = "Chargement " + pct + "%";
+      }).then(function () {
+        overlay.classList.add("hidden");
+      }).catch(function (message) {
+        status.textContent = "Erreur : " + message;
+        console.error(message);
+      });
+    })();
+  </script>
+</body>
+</html>
