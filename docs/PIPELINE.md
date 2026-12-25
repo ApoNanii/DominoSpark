@@ -1,42 +1,43 @@
-# Pipeline technique & Décisions
+# Pipeline technique & Décisions — Domino Spark
 
 ## Environnement vérifié
 - **Projet** : `C:\Users\Metin\.gemini\antigravity\scratch\CasualStudioGame`
 - **Unity** : `6000.7.1f1` (x86_64) — modules `WebGLSupport`, `AndroidPlayer`, `windowsstandalonesupport`.
-- **Unity CLI** : `1.4.0` + package `com.unity.pipeline` `1.2.0` (licence Unity Personal active, conditions acceptées).
+- **Unity CLI** : `1.4.0` + package `com.unity.pipeline` `1.2.0`.
 - **Node.js / npm** : Node `v26.15.1`, npm `11.21.3`.
 - **Git** : `2.56.1.windows.2`.
-- **Blender local** : `5.3.1` (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`) — **non utilisé** sauf besoin réel de 3D (2D pure privilégiée).
+- **Blender local** : `5.3.1` disponible mais non requis (**Domino Spark** est en **2D pure + Bloom URP** pour un rendu ultra net et un budget nul).
 
-## Recettes qui marchent
-### 1. Garder Unity Editor ouvert sous Windows avec Antigravity
-Sur Windows, un processus fils lancé par `unity open` dans un shell ponctuel est terminé à la fin de la tâche. Solution validée :
-- Lancer `unity open "<project>" --until-ready --format json` suivi de `Wait-Process -Id $res.data.launchedPid` dans une tâche daemon (`IsDaemon: true`).
-- Ensuite, toutes les commandes `unity command ... --project-path "<project>"` se connectent instantanément sur le port `7800`.
+## Recettes qui marchent & Pièges résolus
 
-### 2. Vérification Play Mode (zéro faux positif)
-1. `unity command console status` (`consoleErrors: 0`, `compilationFailed: false`).
-2. `unity command editor set_auto_tick` + `unity command editor.playmode set_run_in_background`.
-3. `unity command editor.playmode start` + `unity status --until-ready`.
-4. `unity command job wait -- --condition '{\"member\":\"UnityEngine.Time.frameCount\",\"op\":\"changed\"}' --timeout 10` (prouve que les frames avancent).
-5. `unity command capture game_view -- --source camera --output-path Screenshots/<nom>.png`.
-6. `unity command editor.playmode stop` (toujours laisser hors Play Mode en fin de tâche).
+### 1. Garder Unity Editor ouvert sous Windows
+Lancer `unity open "<project>" --until-ready --format json` suivi de `Wait-Process -Id $res.data.launchedPid` dans une tâche daemon (`IsDaemon: true`).
 
-### 3. Build WebGL Portrait PWA + Preview LAN
-- Réglages appliqués par `Assets/Editor/WebBuildTool.cs` (avec `AssetDatabase.SaveAssets()`) :
-  - `Portrait`, `540x960`, template `PROJECT:MobilePortraitPWA` (`viewport-fit=cover`, `env(safe-area-inset-*)`, `touch-action: none`).
-  - Compression `Gzip` + `decompressionFallback = true` (fonctionne en HTTP simple sur Safari iPhone).
-  - `stripEngineCode = true`, `ManagedStrippingLevel.Medium`.
-- Serveur LAN : `npm.cmd run dev` (ou `node scripts/dev-server.mjs`) sert `Builds/` sur `0.0.0.0:8080` et affiche l'IP locale (`http://192.168.1.20:8080/`).
-- Note : en PowerShell 5.1, utiliser `npm.cmd run dev` (l'ExecutionPolicy bloque `npm.ps1`).
-- Note WebGL `.unityweb` : avec `Decompression Fallback`, `loader.js` tente d'abord un chargement direct avant de basculer proprement sur la décompression Gzip JS (ce qui peut apparaître comme une requête annulée dans le moniteur réseau tout en chargeant la scène sans aucune erreur console).
+### 2. Recompilation & Refresh de nouveaux scripts C#
+Quand des fichiers `.cs` ou des assets sont créés sur disque hors de Unity :
+1. Exécuter `unity command asset refresh --project-path "<project>"` (déclenche `AssetDatabase.Refresh()` et la compilation).
+2. Attendre `unity status --until-ready` puis vérifier `unity command console status` (`consoleErrors: 0`, `compilationFailed: false`).
 
-### 4. Workflow Nano Banana (2D)
-1. Prompts fournis à l'utilisateur : fond blanc uni (`#FFFFFF`), sans ombre portée, style cohérent.
-2. Dépôt des images brutes dans `Assets/Sprites/Raw/` (ou PNG transparents directement dans `Assets/Sprites/`).
-3. Menu Unity `Tools > Studio > Process Nano Banana Sprites` (flood-fill bordure sur le blanc + contour doux) → exporte des PNG transparents dans `Assets/Sprites/`.
-4. `SpriteImportPipeline` (`AssetPostprocessor`) configure automatiquement chaque sprite : `Sprite (2D and UI)`, `Single`, sans mipmaps, compression `DXT5Crunched` (WebGL) / `ASTC_6x6` (Android/iOS).
+### 3. Spécificités Unity 6000.7 (0 Warning)
+- Utiliser `Object.FindAnyObjectByType<T>()` au lieu de `FindFirstObjectByType<T>()` (déprécié `CS0618` en 6000.7).
+- Décorer toute classe ayant des champs/propriétés statiques mutables (`Instance`, `Cache`) avec `[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]` et `partial` pour satisfaire l'analyseur `UAL0010`/`UAL0013`.
+- Ne pas mettre `[Serializable]` sur une classe contenant un tableau 2D `T[,]` (`UAC1009`).
+- **Un seul `MonoBehaviour` par fichier `.cs`**, portant exactement le nom du fichier (évite les corruptions de scènes en build WebGL/Mobile).
 
-### 5. Workflow Audio (CC0)
-- Dépôt des fichiers audio gratuits CC0 (Kenney.nl, Freesound, Pixabay) dans `Assets/Audio/`.
-- Lecture via un `AudioManager` dédié (sons courts en Mono compressé pour WebGL, sans AudioEffects lourds).
+### 4. Destruction de plateau & Coroutines lors d'un changement de niveau
+- `Object.Destroy(boardRoot.gameObject)` ne détruit l'objet qu'en fin de frame : toujours appeler `boardRoot.gameObject.SetActive(false)` immédiatement avant `Destroy(...)` pour éviter toute superposition visuelle sur la frame courante.
+- Appeler `StopAllCoroutines()` en tête de `LoadLevel()` pour annuler proprement toute animation ou alignement (`OrganizeSubCircuitRoutine`) en cours sur la grille précédente.
+
+### 5. Détourage automatique Nano Banana (`Assets/Editor/SpriteImportPipeline.cs`)
+- Les images Nano Banana sur fond `#FFFFFF` déposées dans `Assets/Sprites/Raw/` sont traitées par `Tools > Studio > Process Nano Banana Sprites` :
+  1. Flood-fill depuis les 4 bords limité aux pixels à forte luminance **et** faible saturation (`maxCh - minCh < 0.14`) pour ne jamais mordre sur les reflets colorés internes.
+  2. De-spill des pixels de bord semi-transparents (supprime tout halo blanc sur le fond sombre `#0F1526`).
+  3. **Auto-trim carré centré (`512×512`)** sur la boîte englobante opaque afin que chaque tuile remplisse exactement sa cellule `1×1` sans marge morte.
+
+### 6. Génération Audio WAV & Outils Scripts sous Windows
+- Sur ce poste Windows, `python` pointe vers l'alias Microsoft Store inactif → utiliser **Node.js (`node`)** pour tout script local de génération binaire (`WAV` PCM 16-bit 44.1 kHz, `PNG` alpha, outils build).
+- En PowerShell 5.1, utiliser `npm.cmd run dev` (l'ExecutionPolicy bloque `npm.ps1`).
+- `Assets/Editor/AudioImportPipeline.cs` force automatiquement le Mono + ADPCM (SFX courts `DecompressOnLoad`) / Vorbis (boucle ambiante `CompressedInMemory`) pour la compatibilité WebGL Safari iPhone.
+
+### 7. Captures 9:16 fidèles (Monde 2D + Bloom URP + HUD uGUI)
+Le `Canvas` principal utilise `RenderMode.ScreenSpaceCamera` sur `Main Camera` (`planeDistance = 5`). Un rendu caméra dans une `RenderTexture(720, 1280, DefaultHDR)` capture en une seule passe le plateau 2D, le Bloom HDR URP et l'intégralité du HUD uGUI au vrai ratio téléphone `9:16`.
