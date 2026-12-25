@@ -25,11 +25,31 @@ namespace Studio.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
 
-            var iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/node_source.png");
+            var iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/app_icon.png");
             if (iconTex != null)
             {
                 PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iconTex }, IconKind.Any);
+
+                // Explicitly set Android Adaptive icon so Unity's default icon never appears on Android!
+                ApplyPlatformIcons(NamedBuildTarget.Android, UnityEditor.Android.AndroidPlatformIconKind.Adaptive, iconTex);
             }
+        }
+
+        private static void ApplyPlatformIcons(NamedBuildTarget target, PlatformIconKind kind, Texture2D iconTex)
+        {
+            PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(target, kind);
+            if (icons == null || icons.Length == 0) return;
+            for (int i = 0; i < icons.Length; i++)
+            {
+                int layerCount = Mathf.Max(1, icons[i].maxLayerCount);
+                var layers = new Texture2D[layerCount];
+                for (int l = 0; l < layerCount; l++)
+                {
+                    layers[l] = iconTex;
+                }
+                icons[i].SetTextures(layers);
+            }
+            PlayerSettings.SetPlatformIcons(target, kind, icons);
         }
 
         [MenuItem("Tools/Studio/Apply WebGL Portrait Settings")]
