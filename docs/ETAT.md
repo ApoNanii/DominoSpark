@@ -9,6 +9,10 @@
   3. **Juice, Post-Processing URP & Audio** : URP HDR + Global Volume (`Bloom` + `Vignette`), faisceaux laser Cyan/Magenta HDR par saut, anneaux d'onde de choc, particules, popups de score flottants (`+120 ♪`, `SURCHARGE ×2`), micro-shake caméra, et 14 fichiers `.wav` Mono 44.1 kHz (gamme pentatonique majeure `C5..C6`, clics céramique, accord de victoire, nappe ambiante) dans `Assets/Audio/` et `Assets/Resources/Audio/`.
   4. **Hooks C# de monétisation propres et désactivés** (`MonetizationHooks.cs`, `monetizationEnabled = false`) : `OnHintRequested()`, `OnOrganizeAllRequested()`, `OnOutOfMoves()`, `OnLevelComplete()` câblés et vérifiés en Play Mode.
   5. **Qualité & Console** : `0` erreur de compilation, `0` warning, `0` erreur runtime en Play Mode, éditeur laissé **hors Play Mode**.
+- **Build v1 & Release GitHub APK (`build-v1`)** :
+  - `Builds/Build v1/` (WebGL Portrait PWA + Gzip + Decompression Fallback) compilé et vérifié dans le navigateur local (`0` erreur console).
+  - `Builds/Android/DominoSpark-v1.apk` (~31,6 Mo, Android IL2CPP ARM64 Portrait) compilé et publié sur GitHub Releases (`ApoNanii/DominoSpark`, tag `build-v1`), avec `Builds/` maintenu hors de Git.
+  - `Builds/index.html` mis à jour avec accès direct au Build Web v1 et téléchargement direct de l'APK sur le réseau local.
 
 ## En cours
 - **Phase 3 (Itération)** : MVP prêt — en attente des retours/demandes d'itération ou d'une demande explicite « génère un build » pour produire `Builds/Build v1/`.

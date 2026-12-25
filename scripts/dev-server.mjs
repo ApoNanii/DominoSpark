@@ -28,7 +28,8 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
-  ".ogg": "audio/ogg"
+  ".ogg": "audio/ogg",
+  ".apk": "application/vnd.android.package-archive"
 };
 
 function getLanAddresses() {

@@ -41,3 +41,7 @@ Quand des fichiers `.cs` ou des assets sont créés sur disque hors de Unity :
 
 ### 7. Captures 9:16 fidèles (Monde 2D + Bloom URP + HUD uGUI)
 Le `Canvas` principal utilise `RenderMode.ScreenSpaceCamera` sur `Main Camera` (`planeDistance = 5`). Un rendu caméra dans une `RenderTexture(720, 1280, DefaultHDR)` capture en une seule passe le plateau 2D, le Bloom HDR URP et l'intégralité du HUD uGUI au vrai ratio téléphone `9:16`.
+
+### 8. Build Android APK (Tablette / Mobile ARM64) & GitHub Releases
+- `Studio.Editor.WebBuildTool.BuildAndroidApkVersion(N)` configure `com.aponanii.dominospark`, Portrait verrouillé, `IL2CPP`, `ARM64`, `minSdkVersion = 24`, `buildAppBundle = false`, et génère `Builds/Android/DominoSpark-vN.apk` sans jamais écraser une version existante.
+- Le dossier `Builds/` reste intégralement exclu de Git (`.gitignore`), tandis que l'APK est attaché proprement au tag `build-vN` via `gh release create build-vN "Builds/Android/DominoSpark-vN.apk"` sur `https://github.com/ApoNanii/DominoSpark`.
