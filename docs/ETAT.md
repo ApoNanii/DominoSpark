@@ -13,10 +13,10 @@
      - 6 nouveaux sprites de blocs gemmes 3D biseautés générés via Nano Banana et détourés (`gem_ruby`, `gem_amber`, `gem_emerald`, `gem_sapphire`, `gem_amethyst`, `gem_spark`) liés dans `DominoVisualTheme.asset`.
      - Fond Bleu Saphir Royal lumineux + cadre doré chanfreiné + UI épurée avec **boutons 3D glossy** (`BlockBlastHudController.cs`).
   3. **4 Hooks Monétisation préservés désactivés** (`MonetizationHooks.cs`, `monetizationEnabled = false`) : `OnHintRequested` (aperçu du meilleur coup IA), `OnOrganizeAllRequested` (`BOMBE 3×3`), `OnOutOfMoves` (`CONTINUER / REVIVE 4×4`), `OnLevelComplete` (passage de niveau).
-  4. **Qualité & Release `build-v3`** : `0` erreur, `0` warning Unity `6000.7`, Play Mode live vérifié (`Time.frameCount`), captures 9:16 inspectées, Unity laissé hors Play Mode, APK `Builds/Android/DominoSpark-v3.apk` compilé et publié sur GitHub Releases (`ApoNanii/DominoSpark`, tag `build-v3`).
+  4. **Qualité & Releases `build-v3` / `build-v4`** : `0` erreur, `0` warning Unity `6000.7`, Play Mode live vérifié (`Time.frameCount`), captures 9:16 inspectées, nouvelle icône d'application custom 3D glossy (`app_icon.png` en Default + Android Adaptive 3 couches), Unity laissé hors Play Mode, APK `Builds/Android/DominoSpark-v4.apk` compilé et publié sur GitHub Releases (`ApoNanii/DominoSpark`, tag `build-v4`).
 
 ## En cours
-- **Phase 3** : v3.0 publiée en APK (`build-v3`) — prête pour test sur appareil et retours.
+- **Phase 3** : v3.0 + icône app custom publiée en APK (`build-v4`) — prête pour installation et retours.
 
 ## Bugs connus
 - Aucun (`0` erreur console, `0` warning).
