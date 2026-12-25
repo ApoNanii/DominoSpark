@@ -12,6 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ea62dbe07642b44bae303d152543700, type: 3}
   m_Name: DominoVisualTheme
   m_EditorClassIdentifier: Assembly-CSharp::DominoSpark.DominoVisualTheme
+  gemRuby: {fileID: 21300000, guid: 1af5879557cb01040ab9572d008074b4, type: 3}
+  gemAmber: {fileID: 21300000, guid: 7d504035fd8dafb42814730aa2c7bf4a, type: 3}
+  gemEmerald: {fileID: 21300000, guid: 45434be927852ab418f6f02e19ba7f30, type: 3}
+  gemSapphire: {fileID: 21300000, guid: 5affb2fe2ca2bc9439a54293e5193f4d, type: 3}
+  gemAmethyst: {fileID: 21300000, guid: 5c96bd1f7ba2fb24e89d957a1ed67b85, type: 3}
+  gemSpark: {fileID: 21300000, guid: 93a17081e66fe36449ddee30b2608f2f, type: 3}
+  fxSparkStar: {fileID: 21300000, guid: 58623a4c2e55f1e448bae7543544e2d0, type: 3}
+  iconStar: {fileID: 21300000, guid: a4ec187caa265ab499ac0ea364a2417d, type: 3}
   tileBase: {fileID: 21300000, guid: 04e5054d20e081f44942d2437ffba1de, type: 3}
   tileLocked: {fileID: 21300000, guid: 6b905676a0e8b874dad4c70e2152d9eb, type: 3}
   tileCrystalSocket: {fileID: 21300000, guid: e70a43ca36289724f9517a55d3a7fd6b, type: 3}
@@ -21,5 +29,3 @@ MonoBehaviour:
   nodeOverdrive: {fileID: 21300000, guid: 6945bf22e5782d149b50c2f9a1478006, type: 3}
   nodeBridge: {fileID: 21300000, guid: 728a6bf816247ed45a4f054f22af60ed, type: 3}
   nodePortal: {fileID: 21300000, guid: 24962656271c6e44192bc261a311f888, type: 3}
-  fxSparkStar: {fileID: 21300000, guid: 58623a4c2e55f1e448bae7543544e2d0, type: 3}
-  iconStar: {fileID: 21300000, guid: a4ec187caa265ab499ac0ea364a2417d, type: 3}

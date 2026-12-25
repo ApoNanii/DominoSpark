@@ -14,10 +14,9 @@ using UnityEngine.SceneManagement;
 namespace Studio.Editor
 {
     /// <summary>
-    /// Builds and wires the complete Domino Spark v2.0 Studio scene:
-    /// Camera + URP HDR Bloom/Vignette Volume, Living Horology Backdrop, Tutorial Hand,
-    /// AudioManager, MonetizationHooks, Pooled SparkFxManager, DominoBoardController,
-    /// and complete ScreenSpaceCamera Shell + HUD (Title, Level Select, HUD, Pause/Settings, Win, Lose, Transition Fade).
+    /// Builds and wires the complete Domino Spark v3.0 (Block Blast x Domino Spark) scene:
+    /// Royal Sapphire Camera + URP HDR Bloom Volume, Living Backdrop, AudioManager,
+    /// MonetizationHooks, Pooled SparkFxManager, BlockBlastController, and Glossy 3D-Pill uGUI Shell.
     /// </summary>
     public static class DominoSceneBuilder
     {
@@ -37,7 +36,6 @@ namespace Studio.Editor
             SpriteImportPipeline.ProcessRawNanoBananaSprites();
             DominoVisualTheme theme = EnsureVisualThemeAsset();
             BindAvailableSprites(theme);
-            RefreshLiveThemeInOpenScene(theme);
         }
 
         public static string BuildOrRefreshScene()
@@ -55,7 +53,7 @@ namespace Studio.Editor
                 Object.DestroyImmediate(root);
             }
 
-            // 1. Main Camera (Portrait 9:16 orthographic 2D + URP Post-Processing)
+            // 1. Main Camera (Vibrant Royal Indigo-Sapphire background)
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             camGo.transform.position = new Vector3(0f, 0f, -10f);
@@ -63,7 +61,7 @@ namespace Studio.Editor
             cam.orthographic = true;
             cam.orthographicSize = 5.5f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = DominoPalette.SlateNight;
+            cam.backgroundColor = DominoPalette.Hex("#1A265E");
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
@@ -79,14 +77,14 @@ namespace Studio.Editor
             light2D.intensity = 1.0f;
             light2D.color = Color.white;
 
-            // 3. Global Post-Process Volume (Bloom + Subtle Vignette)
+            // 3. Global Post-Process Volume (Crisp Bloom + Subtle Vignette)
             var volGo = new GameObject("Global Volume");
             volGo.layer = 0;
             var volume = volGo.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = volumeProfile;
 
-            // 4. Atmospheric Horology Backdrop
+            // 4. Atmospheric Backdrop
             var backdropGo = new GameObject("DominoBackdrop");
             var backdrop = backdropGo.AddComponent<DominoBackdropController>();
             SetSerializedField(backdrop, "theme", theme);
@@ -98,29 +96,26 @@ namespace Studio.Editor
             var fx = managersGo.AddComponent<SparkFxManager>();
             SetSerializedField(fx, "theme", theme);
 
-            var tutGo = new GameObject("TutorialHand");
-            var tutHand = tutGo.AddComponent<TutorialHandView>();
+            // 6. Block Blast x Domino Spark v3.0 Core Controller
+            var boardGo = new GameObject("DominoBlastBoard");
+            var game = boardGo.AddComponent<BlockBlastController>();
+            SetSerializedField(game, "visualTheme", theme);
+            SetSerializedField(game, "monetizationHooks", hooks);
+            SetSerializedField(game, "backdrop", backdrop);
 
-            var boardGo = new GameObject("DominoBoard");
-            var board = boardGo.AddComponent<DominoBoardController>();
-            SetSerializedField(board, "visualTheme", theme);
-            SetSerializedField(board, "monetizationHooks", hooks);
-            SetSerializedField(board, "backdrop", backdrop);
-            SetSerializedField(board, "tutorialHand", tutHand);
-
-            // 6. EventSystem (InputSystemUIInputModule)
+            // 7. EventSystem
             var esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
 
-            // 7. Complete Studio ScreenSpaceCamera Shell & HUD
-            BuildHudCanvas(cam, board, hooks, theme);
+            // 8. Glossy 3D-Pill ScreenSpaceCamera HUD
+            BuildGlossyHudCanvas(cam, game, hooks, theme);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, MainScenePath);
             AssetDatabase.SaveAssets();
 
-            return $"Built Domino Spark v2.0 Studio scene at {MainScenePath} (customSprites={theme.HasCustomSprites}, bridge={theme.nodeBridge != null}, portal={theme.nodePortal != null}, socket={theme.tileCrystalSocket != null})";
+            return $"Built Domino Spark v3.0 (Block Blast x Domino Spark) scene (ruby={theme.gemRuby != null}, amber={theme.gemAmber != null}, emerald={theme.gemEmerald != null}, sapphire={theme.gemSapphire != null}, amethyst={theme.gemAmethyst != null}, spark={theme.gemSpark != null})";
         }
 
         private static void EnsureTmpEssentials()
@@ -148,25 +143,19 @@ namespace Studio.Editor
                 AssetDatabase.CreateAsset(profile, VolumeProfilePath);
             }
 
-            if (!profile.TryGet(out Bloom bloom))
-            {
-                bloom = profile.Add<Bloom>(false);
-            }
+            if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(false);
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 0.86f;
+            bloom.threshold.value = 0.92f;
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 1.05f;
+            bloom.intensity.value = 0.85f;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.65f;
+            bloom.scatter.value = 0.62f;
 
-            if (!profile.TryGet(out Vignette vignette))
-            {
-                vignette = profile.Add<Vignette>(false);
-            }
+            if (!profile.TryGet(out Vignette vignette)) vignette = profile.Add<Vignette>(false);
             vignette.intensity.overrideState = true;
-            vignette.intensity.value = 0.22f;
+            vignette.intensity.value = 0.16f;
             vignette.smoothness.overrideState = true;
-            vignette.smoothness.value = 0.48f;
+            vignette.smoothness.value = 0.45f;
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
@@ -189,47 +178,22 @@ namespace Studio.Editor
             if (theme == null) return;
             AssetDatabase.Refresh();
 
-            theme.tileBase          = LoadSprite("Assets/Sprites/tile_base.png");
-            theme.tileLocked        = LoadSprite("Assets/Sprites/tile_locked.png");
-            theme.tileCrystalSocket = LoadSprite("Assets/Sprites/tile_crystal_socket.png");
-            theme.nodeSource        = LoadSprite("Assets/Sprites/node_source.png");
-            theme.nodeCrystalOff    = LoadSprite("Assets/Sprites/node_crystal_off.png");
-            theme.nodeCrystalOn     = LoadSprite("Assets/Sprites/node_crystal_on.png");
-            theme.nodeOverdrive     = LoadSprite("Assets/Sprites/node_overdrive.png");
-            theme.nodeBridge        = LoadSprite("Assets/Sprites/node_bridge.png");
-            theme.nodePortal        = LoadSprite("Assets/Sprites/node_portal.png");
-            theme.fxSparkStar       = LoadSprite("Assets/Sprites/fx_spark_star.png");
-            theme.iconStar          = LoadSprite("Assets/Sprites/icon_star.png");
+            theme.gemRuby     = LoadSprite("Assets/Sprites/gem_ruby.png");
+            theme.gemAmber    = LoadSprite("Assets/Sprites/gem_amber.png");
+            theme.gemEmerald  = LoadSprite("Assets/Sprites/gem_emerald.png");
+            theme.gemSapphire = LoadSprite("Assets/Sprites/gem_sapphire.png");
+            theme.gemAmethyst = LoadSprite("Assets/Sprites/gem_amethyst.png");
+            theme.gemSpark    = LoadSprite("Assets/Sprites/gem_spark.png");
+            theme.fxSparkStar = LoadSprite("Assets/Sprites/fx_spark_star.png");
+            theme.iconStar    = LoadSprite("Assets/Sprites/icon_star.png");
 
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
         }
 
-        private static void RefreshLiveThemeInOpenScene(DominoVisualTheme theme)
-        {
-            var board = Object.FindAnyObjectByType<DominoBoardController>();
-            if (board != null) SetSerializedField(board, "visualTheme", theme);
-            var hud = Object.FindAnyObjectByType<DominoHudController>();
-            if (hud != null) SetSerializedField(hud, "visualTheme", theme);
-            var fx = Object.FindAnyObjectByType<SparkFxManager>();
-            if (fx != null) SetSerializedField(fx, "theme", theme);
-            var backdrop = Object.FindAnyObjectByType<DominoBackdropController>();
-            if (backdrop != null) SetSerializedField(backdrop, "theme", theme);
+        private static Sprite LoadSprite(string path) => AssetDatabase.LoadAssetAtPath<Sprite>(path);
 
-            Scene active = SceneManager.GetActiveScene();
-            if (active.IsValid())
-            {
-                EditorSceneManager.MarkSceneDirty(active);
-                EditorSceneManager.SaveScene(active);
-            }
-        }
-
-        private static Sprite LoadSprite(string path)
-        {
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        }
-
-        private static void BuildHudCanvas(Camera cam, DominoBoardController board, MonetizationHooks hooks, DominoVisualTheme theme)
+        private static void BuildGlossyHudCanvas(Camera cam, BlockBlastController game, MonetizationHooks hooks, DominoVisualTheme theme)
         {
             Sprite uiRounded = CreateOrLoadUiRoundedSprite();
             Sprite uiStar = theme.iconStar != null ? theme.iconStar : CreateOrLoadUiStarSprite();
@@ -248,588 +212,320 @@ namespace Studio.Editor
             scaler.matchWidthOrHeight = 0.5f;
 
             canvasGo.AddComponent<UnityEngine.UI.GraphicRaycaster>();
-            var hud = canvasGo.AddComponent<DominoHudController>();
+            var hud = canvasGo.AddComponent<BlockBlastHudController>();
 
             RectTransform safeRoot = CreateRect("SafeAreaRoot", canvasGo.transform);
             StretchFull(safeRoot);
 
-            // ==================== 1. GAMEPLAY HUD ROOT ====================
+            // ==================== 1. GAMEPLAY HUD (CLEAN, MINIMAL, GLOSSY) ====================
             RectTransform gameplayRoot = CreateRect("GameplayHudRoot", safeRoot);
             StretchFull(gameplayRoot);
 
-            // TOP CARD
-            RectTransform topBorder = CreatePanel("TopHudBorder", gameplayRoot, uiRounded, DominoPalette.CardBorder);
-            topBorder.anchorMin = new Vector2(0.036f, 1f);
-            topBorder.anchorMax = new Vector2(0.964f, 1f);
-            topBorder.pivot = new Vector2(0.5f, 1f);
-            topBorder.anchoredPosition = new Vector2(0f, -20f);
-            topBorder.sizeDelta = new Vector2(0f, 266f);
+            // Top-Left: Golden Record Pill with Star Icon
+            RectTransform recordPill = CreatePanel("RecordPill", gameplayRoot, uiRounded, DominoPalette.Hex("#111A44"));
+            recordPill.anchorMin = new Vector2(0.04f, 1f);
+            recordPill.anchorMax = new Vector2(0.42f, 1f);
+            recordPill.pivot = new Vector2(0f, 1f);
+            recordPill.anchoredPosition = new Vector2(0f, -24f);
+            recordPill.sizeDelta = new Vector2(0f, 68f);
 
-            RectTransform topCard = CreatePanel("TopHudCard", topBorder, uiRounded, DominoPalette.CardSurface);
-            topCard.anchorMin = Vector2.zero;
-            topCard.anchorMax = Vector2.one;
-            topCard.offsetMin = new Vector2(3f, 3f);
-            topCard.offsetMax = new Vector2(-3f, -3f);
+            RectTransform crownRt = CreateRect("RecordStar", recordPill);
+            crownRt.anchorMin = new Vector2(0f, 0.5f);
+            crownRt.anchorMax = new Vector2(0f, 0.5f);
+            crownRt.anchoredPosition = new Vector2(36f, 0f);
+            crownRt.sizeDelta = new Vector2(44f, 44f);
+            var crownImg = crownRt.gameObject.AddComponent<UnityEngine.UI.Image>();
+            crownImg.sprite = uiStar;
+            crownImg.color = Color.white;
+            crownImg.raycastTarget = false;
 
-            // Chapter Tag (Top-Left micro label)
-            TextMeshProUGUI chapterTag = CreateLabel("ChapterTagText", topCard, "CHAPITRE I · HORLOGERIE", 19f, FontStyles.Bold, DominoPalette.ElectricCyan, TextAlignmentOptions.TopLeft);
-            chapterTag.rectTransform.anchorMin = new Vector2(0f, 1f);
-            chapterTag.rectTransform.anchorMax = new Vector2(0.68f, 1f);
-            chapterTag.rectTransform.pivot = new Vector2(0f, 1f);
-            chapterTag.rectTransform.anchoredPosition = new Vector2(30f, -18f);
-            chapterTag.rectTransform.sizeDelta = new Vector2(0f, 28f);
+            TextMeshProUGUI bestTxt = CreateLabel("BestScoreText", recordPill, "RECORD  0", 24f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.MidlineLeft);
+            bestTxt.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bestTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            bestTxt.rectTransform.offsetMin = new Vector2(68f, 0f);
+            bestTxt.rectTransform.offsetMax = new Vector2(-12f, 0f);
 
-            // Level Title & Subtitle
-            TextMeshProUGUI lvlTitle = CreateLabel("LevelTitleText", topCard, "NIVEAU 1", 42f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.TopLeft);
-            lvlTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
-            lvlTitle.rectTransform.anchorMax = new Vector2(0.58f, 1f);
-            lvlTitle.rectTransform.pivot = new Vector2(0f, 1f);
-            lvlTitle.rectTransform.anchoredPosition = new Vector2(30f, -48f);
-            lvlTitle.rectTransform.sizeDelta = new Vector2(0f, 52f);
-
-            TextMeshProUGUI lvlSub = CreateLabel("LevelSubtitleText", topCard, "PREMIER CONTACT", 22f, FontStyles.Bold, DominoPalette.MutedText, TextAlignmentOptions.TopLeft);
-            lvlSub.rectTransform.anchorMin = new Vector2(0f, 1f);
-            lvlSub.rectTransform.anchorMax = new Vector2(0.58f, 1f);
-            lvlSub.rectTransform.pivot = new Vector2(0f, 1f);
-            lvlSub.rectTransform.anchoredPosition = new Vector2(30f, -98f);
-            lvlSub.rectTransform.sizeDelta = new Vector2(0f, 32f);
-
-            // Animated Crystal Progress Bar Pill (Bottom-Left of Top Card)
-            RectTransform crystalBg = CreatePanel("CrystalGoalPill", topCard, uiRounded, DominoPalette.DeepChassis);
-            crystalBg.anchorMin = new Vector2(0f, 0f);
-            crystalBg.anchorMax = new Vector2(0f, 0f);
-            crystalBg.pivot = new Vector2(0f, 0f);
-            crystalBg.anchoredPosition = new Vector2(26f, 22f);
-            crystalBg.sizeDelta = new Vector2(348f, 64f);
-
-            RectTransform fillRt = CreateRect("CrystalFillBar", crystalBg);
-            fillRt.anchorMin = Vector2.zero;
-            fillRt.anchorMax = Vector2.one;
-            fillRt.offsetMin = new Vector2(4f, 4f);
-            fillRt.offsetMax = new Vector2(-4f, -4f);
-            var crystalFillImg = fillRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            crystalFillImg.sprite = uiRounded;
-            crystalFillImg.type = UnityEngine.UI.Image.Type.Filled;
-            crystalFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
-            crystalFillImg.fillOrigin = 0;
-            crystalFillImg.fillAmount = 0f;
-            crystalFillImg.color = DominoPalette.ElectricCyan;
-            crystalFillImg.raycastTarget = false;
-
-            TextMeshProUGUI crystalGoalTxt = CreateLabel("CrystalsGoalText", crystalBg, "CRISTAUX  0 / 1", 24f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
-            StretchFull(crystalGoalTxt.rectTransform);
-
-            // 3 HUD Stars (Bottom-Center)
-            var hudStars = new UnityEngine.UI.Image[3];
-            for (int i = 0; i < 3; i++)
-            {
-                RectTransform starRt = CreateRect($"HudStar_{i + 1}", topCard);
-                starRt.anchorMin = new Vector2(0.5f, 0f);
-                starRt.anchorMax = new Vector2(0.5f, 0f);
-                starRt.pivot = new Vector2(0.5f, 0f);
-                starRt.anchoredPosition = new Vector2(44f + (i - 1) * 48f, 32f);
-                starRt.sizeDelta = new Vector2(42f, 42f);
-                var img = starRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-                img.sprite = uiStar;
-                img.color = DominoPalette.StarGold;
-                img.raycastTarget = false;
-                hudStars[i] = img;
-            }
-
-            // Streak Flame Badge (above HUD stars when streak >= 2)
-            RectTransform streakPill = CreatePanel("StreakBadge", topCard, uiRounded, DominoPalette.StreakFlame);
-            streakPill.anchorMin = new Vector2(0.5f, 1f);
-            streakPill.anchorMax = new Vector2(0.5f, 1f);
-            streakPill.pivot = new Vector2(0.5f, 1f);
-            streakPill.anchoredPosition = new Vector2(46f, -92f);
-            streakPill.sizeDelta = new Vector2(188f, 36f);
-            TextMeshProUGUI streakTxt = CreateLabel("StreakText", streakPill, "SÉRIE 2 · ×1.25", 18f, FontStyles.Bold, DominoPalette.SlateNight, TextAlignmentOptions.Center);
-            StretchFull(streakTxt.rectTransform);
-            streakPill.gameObject.SetActive(false);
-
-            // Moves Remaining Pill (Top-Right)
-            RectTransform movesPill = CreatePanel("MovesPill", topCard, uiRounded, DominoPalette.DeepChassis);
-            movesPill.anchorMin = new Vector2(1f, 1f);
-            movesPill.anchorMax = new Vector2(1f, 1f);
-            movesPill.pivot = new Vector2(1f, 1f);
-            movesPill.anchoredPosition = new Vector2(-24f, -18f);
-            movesPill.sizeDelta = new Vector2(216f, 134f);
-            var movesPillImg = movesPill.GetComponent<UnityEngine.UI.Image>();
-
-            TextMeshProUGUI movesCaption = CreateLabel("MovesCaption", movesPill, "COUPS", 20f, FontStyles.Bold, DominoPalette.MutedText, TextAlignmentOptions.Top);
-            movesCaption.rectTransform.anchorMin = new Vector2(0f, 1f);
-            movesCaption.rectTransform.anchorMax = new Vector2(1f, 1f);
-            movesCaption.rectTransform.pivot = new Vector2(0.5f, 1f);
-            movesCaption.rectTransform.anchoredPosition = new Vector2(0f, -12f);
-            movesCaption.rectTransform.sizeDelta = new Vector2(0f, 28f);
-
-            TextMeshProUGUI movesValue = CreateLabel("MovesValue", movesPill, "8", 66f, FontStyles.Bold, DominoPalette.SparkAmber, TextAlignmentOptions.Bottom);
-            movesValue.rectTransform.anchorMin = new Vector2(0f, 0f);
-            movesValue.rectTransform.anchorMax = new Vector2(1f, 0f);
-            movesValue.rectTransform.pivot = new Vector2(0.5f, 0f);
-            movesValue.rectTransform.anchoredPosition = new Vector2(0f, 10f);
-            movesValue.rectTransform.sizeDelta = new Vector2(0f, 84f);
-
-            // Mini Buttons below Moves Pill: NIVEAUX + MENU (Pause/Settings)
-            UnityEngine.UI.Button hudLevelsBtn = CreateButton("HudLevelsButton", topCard, uiRounded, DominoPalette.CardElevated, "NIVEAUX", 18f, DominoPalette.CrispFrost, out _);
-            RectTransform hlRt = hudLevelsBtn.GetComponent<RectTransform>();
-            hlRt.anchorMin = new Vector2(1f, 0f);
-            hlRt.anchorMax = new Vector2(1f, 0f);
-            hlRt.pivot = new Vector2(1f, 0f);
-            hlRt.anchoredPosition = new Vector2(-136f, 22f);
-            hlRt.sizeDelta = new Vector2(104f, 64f);
-
-            UnityEngine.UI.Button pauseBtn = CreateButton("PauseButton", topCard, uiRounded, DominoPalette.CardBorder, "OPTIONS", 18f, DominoPalette.CrispFrost, out _);
+            // Top-Right: Glossy 3D Options Button
+            UnityEngine.UI.Button pauseBtn = CreateGlossy3DButton("PauseButton", gameplayRoot, uiRounded,
+                DominoPalette.Hex("#3955B8"), DominoPalette.Hex("#21347A"), "OPTIONS", 24f, DominoPalette.CrispFrost, out _);
             RectTransform pRt = pauseBtn.GetComponent<RectTransform>();
-            pRt.anchorMin = new Vector2(1f, 0f);
-            pRt.anchorMax = new Vector2(1f, 0f);
-            pRt.pivot = new Vector2(1f, 0f);
-            pRt.anchoredPosition = new Vector2(-24f, 22f);
-            pRt.sizeDelta = new Vector2(104f, 64f);
+            pRt.anchorMin = new Vector2(1f, 1f);
+            pRt.anchorMax = new Vector2(1f, 1f);
+            pRt.pivot = new Vector2(1f, 1f);
+            pRt.anchoredPosition = new Vector2(-42f, -24f);
+            pRt.sizeDelta = new Vector2(180f, 68f);
 
-            // MECHANIC INTRO TOAST BANNER
-            RectTransform toastRect = CreatePanel("MechanicToast", gameplayRoot, uiRounded, DominoPalette.CardElevated);
-            toastRect.anchorMin = new Vector2(0.06f, 1f);
-            toastRect.anchorMax = new Vector2(0.94f, 1f);
-            toastRect.pivot = new Vector2(0.5f, 1f);
-            toastRect.anchoredPosition = new Vector2(0f, -296f);
-            toastRect.sizeDelta = new Vector2(0f, 64f);
-            TextMeshProUGUI toastTxt = CreateLabel("MechanicToastText", toastRect, "PONT CROISÉ · LES FAISCEAUX SE CROISENT SANS CONTACT", 22f, FontStyles.Bold, DominoPalette.ElectricCyan, TextAlignmentOptions.Center);
-            StretchFull(toastTxt.rectTransform);
-            toastRect.gameObject.SetActive(false);
+            // Center-Top: Giant Bold Glossy Score
+            TextMeshProUGUI scoreTxt = CreateLabel("ScoreText", gameplayRoot, "0", 98f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
+            scoreTxt.rectTransform.anchorMin = new Vector2(0.10f, 1f);
+            scoreTxt.rectTransform.anchorMax = new Vector2(0.90f, 1f);
+            scoreTxt.rectTransform.pivot = new Vector2(0.5f, 1f);
+            scoreTxt.rectTransform.anchoredPosition = new Vector2(0f, -96f);
+            scoreTxt.rectTransform.sizeDelta = new Vector2(0f, 108f);
 
-            // BOTTOM ACTION BAR (5 clean buttons: ANNULER, INDICE, SPARK !, ALIGNER, RESET)
-            RectTransform bottomBorder = CreatePanel("BottomBarBorder", gameplayRoot, uiRounded, DominoPalette.CardBorder);
-            bottomBorder.anchorMin = new Vector2(0.036f, 0f);
-            bottomBorder.anchorMax = new Vector2(0.964f, 0f);
-            bottomBorder.pivot = new Vector2(0.5f, 0f);
-            bottomBorder.anchoredPosition = new Vector2(0f, 22f);
-            bottomBorder.sizeDelta = new Vector2(0f, 174f);
+            // Level Progress Bar right under Score
+            RectTransform lvlBarBg = CreatePanel("LevelBarBg", gameplayRoot, uiRounded, DominoPalette.Hex("#10173D"));
+            lvlBarBg.anchorMin = new Vector2(0.18f, 1f);
+            lvlBarBg.anchorMax = new Vector2(0.82f, 1f);
+            lvlBarBg.pivot = new Vector2(0.5f, 1f);
+            lvlBarBg.anchoredPosition = new Vector2(0f, -210f);
+            lvlBarBg.sizeDelta = new Vector2(0f, 44f);
 
-            RectTransform bottomBar = CreatePanel("BottomActionBar", bottomBorder, uiRounded, DominoPalette.CardSurface);
-            bottomBar.anchorMin = Vector2.zero;
-            bottomBar.anchorMax = Vector2.one;
-            bottomBar.offsetMin = new Vector2(3f, 3f);
-            bottomBar.offsetMax = new Vector2(-3f, -3f);
+            RectTransform lvlFillRt = CreateRect("LevelFill", lvlBarBg);
+            lvlFillRt.anchorMin = Vector2.zero;
+            lvlFillRt.anchorMax = Vector2.one;
+            lvlFillRt.offsetMin = new Vector2(4f, 4f);
+            lvlFillRt.offsetMax = new Vector2(-4f, -4f);
+            var lvlFillImg = lvlFillRt.gameObject.AddComponent<UnityEngine.UI.Image>();
+            lvlFillImg.sprite = uiRounded;
+            lvlFillImg.type = UnityEngine.UI.Image.Type.Filled;
+            lvlFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            lvlFillImg.fillOrigin = 0;
+            lvlFillImg.fillAmount = 0f;
+            lvlFillImg.color = DominoPalette.Hex("#28D87B");
+            lvlFillImg.raycastTarget = false;
 
-            UnityEngine.UI.Button undoBtn = CreateButton("UndoButton", bottomBar, uiRounded, DominoPalette.DeepChassis, "ANNULER", 20f, DominoPalette.CrispFrost, out _);
-            PositionBottomButton(undoBtn.GetComponent<RectTransform>(), 0.02f, 0.19f);
+            TextMeshProUGUI lvlTxt = CreateLabel("LevelLabel", lvlBarBg, "NIVEAU 1", 22f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
+            StretchFull(lvlTxt.rectTransform);
 
-            UnityEngine.UI.Button hintBtn = CreateButton("HintButton", bottomBar, uiRounded, DominoPalette.DeepChassis, "INDICE", 21f, DominoPalette.ElectricCyan, out _);
-            PositionBottomButton(hintBtn.GetComponent<RectTransform>(), 0.205f, 0.365f);
+            // Combo Flame Pill (floats right beside Level Bar when active)
+            RectTransform comboPill = CreatePanel("ComboBadge", gameplayRoot, uiRounded, DominoPalette.Hex("#FF6A2B"));
+            comboPill.anchorMin = new Vector2(0.5f, 1f);
+            comboPill.anchorMax = new Vector2(0.5f, 1f);
+            comboPill.pivot = new Vector2(0.5f, 1f);
+            comboPill.anchoredPosition = new Vector2(0f, -264f);
+            comboPill.sizeDelta = new Vector2(240f, 44f);
+            TextMeshProUGUI comboTxt = CreateLabel("ComboText", comboPill, "COMBO ×2", 24f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
+            StretchFull(comboTxt.rectTransform);
+            comboPill.gameObject.SetActive(false);
 
-            UnityEngine.UI.Button sparkBtn = CreateButton("SparkButton", bottomBar, uiRounded, DominoPalette.SparkAmber, "SPARK !", 32f, DominoPalette.SlateNight, out _);
-            PositionBottomButton(sparkBtn.GetComponent<RectTransform>(), 0.38f, 0.65f);
+            // Giant Juicy Floating Callout Banner (center of board)
+            RectTransform calloutRt = CreateRect("CalloutBanner", gameplayRoot);
+            calloutRt.anchorMin = new Vector2(0.06f, 0.52f);
+            calloutRt.anchorMax = new Vector2(0.94f, 0.64f);
+            calloutRt.offsetMin = Vector2.zero;
+            calloutRt.offsetMax = Vector2.zero;
+            TextMeshProUGUI calloutTxt = CreateLabel("CalloutText", calloutRt, "SUPER !", 68f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.Center);
+            StretchFull(calloutTxt.rectTransform);
+            calloutRt.gameObject.SetActive(false);
 
-            UnityEngine.UI.Button orgBtn = CreateButton("OrganizeButton", bottomBar, uiRounded, DominoPalette.DeepChassis, "ALIGNER", 21f, DominoPalette.OverdriveMagenta, out _);
-            PositionBottomButton(orgBtn.GetComponent<RectTransform>(), 0.665f, 0.825f);
+            // Bottom Power-Up Bar (3 chunky glossy 3D pill buttons below the 3-piece tray)
+            UnityEngine.UI.Button hintBtn = CreateGlossy3DButton("HintButton", gameplayRoot, uiRounded,
+                DominoPalette.Hex("#1EC8FF"), DominoPalette.Hex("#0D7CB5"), "INDICE", 26f, DominoPalette.Hex("#0D1538"), out _);
+            RectTransform hRt = hintBtn.GetComponent<RectTransform>();
+            hRt.anchorMin = new Vector2(0.05f, 0f);
+            hRt.anchorMax = new Vector2(0.34f, 0f);
+            hRt.pivot = new Vector2(0.5f, 0f);
+            hRt.anchoredPosition = new Vector2(0f, 28f);
+            hRt.sizeDelta = new Vector2(0f, 96f);
 
-            UnityEngine.UI.Button replaySmallBtn = CreateButton("RestartSmallButton", bottomBar, uiRounded, DominoPalette.CardBorder, "RESET", 20f, DominoPalette.CrispFrost, out _);
-            PositionBottomButton(replaySmallBtn.GetComponent<RectTransform>(), 0.84f, 0.98f);
+            UnityEngine.UI.Button bombBtn = CreateGlossy3DButton("BombButton", gameplayRoot, uiRounded,
+                DominoPalette.Hex("#FF427A"), DominoPalette.Hex("#B3184A"), "BOMBE 3×3", 26f, DominoPalette.CrispFrost, out _);
+            RectTransform bRt = bombBtn.GetComponent<RectTransform>();
+            bRt.anchorMin = new Vector2(0.36f, 0f);
+            bRt.anchorMax = new Vector2(0.68f, 0f);
+            bRt.pivot = new Vector2(0.5f, 0f);
+            bRt.anchoredPosition = new Vector2(0f, 28f);
+            bRt.sizeDelta = new Vector2(0f, 96f);
 
-            // ==================== 2. TITLE SCREEN OVERLAY (LIVE BACKDROP) ====================
-            RectTransform titleOverlay = CreatePanel("TitleOverlay", safeRoot, uiRounded, new Color(0.05f, 0.08f, 0.16f, 0.78f));
+            UnityEngine.UI.Button restartBtn = CreateGlossy3DButton("RestartButton", gameplayRoot, uiRounded,
+                DominoPalette.Hex("#4B63BD"), DominoPalette.Hex("#2B3D82"), "REJOUER", 24f, DominoPalette.CrispFrost, out _);
+            RectTransform rRt = restartBtn.GetComponent<RectTransform>();
+            rRt.anchorMin = new Vector2(0.70f, 0f);
+            rRt.anchorMax = new Vector2(0.95f, 0f);
+            rRt.pivot = new Vector2(0.5f, 0f);
+            rRt.anchoredPosition = new Vector2(0f, 28f);
+            rRt.sizeDelta = new Vector2(0f, 96f);
+
+            // ==================== 2. GLOSSY TITLE OVERLAY ====================
+            RectTransform titleOverlay = CreatePanel("TitleOverlay", safeRoot, uiRounded, new Color(0.08f, 0.12f, 0.30f, 0.80f));
             StretchFull(titleOverlay);
             titleOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
 
-            // Hero Header Card at ~66% height
-            RectTransform titleBadge = CreatePanel("TitleTagPill", titleOverlay, uiRounded, DominoPalette.CardElevated);
-            titleBadge.anchorMin = new Vector2(0.20f, 0.755f);
-            titleBadge.anchorMax = new Vector2(0.80f, 0.80f);
-            titleBadge.offsetMin = Vector2.zero;
-            titleBadge.offsetMax = Vector2.zero;
-            TextMeshProUGUI badgeTxt = CreateLabel("TitleTagText", titleBadge, "HORLOGERIE ÉLECTRIQUE · 20 NIVEAUX", 22f, FontStyles.Bold, DominoPalette.SparkAmber, TextAlignmentOptions.Center);
-            StretchFull(badgeTxt.rectTransform);
+            RectTransform tagPill = CreatePanel("TitleTag", titleOverlay, uiRounded, DominoPalette.Hex("#FFAA22"));
+            tagPill.anchorMin = new Vector2(0.20f, 0.745f);
+            tagPill.anchorMax = new Vector2(0.80f, 0.79f);
+            tagPill.offsetMin = Vector2.zero;
+            tagPill.offsetMax = Vector2.zero;
+            TextMeshProUGUI tagTxt = CreateLabel("TagTxt", tagPill, "BLOCK BLAST × DOMINO CHAIN", 22f, FontStyles.Bold, DominoPalette.Hex("#1A1338"), TextAlignmentOptions.Center);
+            StretchFull(tagTxt.rectTransform);
 
-            TextMeshProUGUI heroTitleShadow = CreateLabel("HeroTitleShadow", titleOverlay, "DOMINO\nSPARK", 116f, FontStyles.Bold, DominoPalette.SlateNight, TextAlignmentOptions.Center);
-            heroTitleShadow.rectTransform.anchorMin = new Vector2(0.05f, 0.56f);
-            heroTitleShadow.rectTransform.anchorMax = new Vector2(0.95f, 0.75f);
-            heroTitleShadow.rectTransform.offsetMin = new Vector2(6f, -8f);
-            heroTitleShadow.rectTransform.offsetMax = new Vector2(6f, -8f);
+            TextMeshProUGUI heroShadow = CreateLabel("HeroShadow", titleOverlay, "DOMINO\nSPARK", 122f, FontStyles.Bold, DominoPalette.Hex("#0B102E"), TextAlignmentOptions.Center);
+            heroShadow.rectTransform.anchorMin = new Vector2(0.04f, 0.54f);
+            heroShadow.rectTransform.anchorMax = new Vector2(0.96f, 0.74f);
+            heroShadow.rectTransform.offsetMin = new Vector2(0f, -12f);
+            heroShadow.rectTransform.offsetMax = new Vector2(0f, -12f);
 
-            TextMeshProUGUI heroTitle = CreateLabel("HeroTitle", titleOverlay, "DOMINO\n<color=#3BE8FF>SPARK</color>", 116f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
-            heroTitle.rectTransform.anchorMin = new Vector2(0.05f, 0.56f);
-            heroTitle.rectTransform.anchorMax = new Vector2(0.95f, 0.75f);
+            TextMeshProUGUI heroTitle = CreateLabel("HeroTitle", titleOverlay, "<color=#FFD24C>DOMINO</color>\n<color=#2EE8FF>SPARK</color>", 122f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            heroTitle.rectTransform.anchorMin = new Vector2(0.04f, 0.54f);
+            heroTitle.rectTransform.anchorMax = new Vector2(0.96f, 0.74f);
             heroTitle.rectTransform.offsetMin = Vector2.zero;
             heroTitle.rectTransform.offsetMax = Vector2.zero;
 
-            // Stats Pill
-            RectTransform statsPill = CreatePanel("TitleStatsPill", titleOverlay, uiRounded, DominoPalette.CardSurface);
-            statsPill.anchorMin = new Vector2(0.16f, 0.485f);
-            statsPill.anchorMax = new Vector2(0.84f, 0.54f);
-            statsPill.offsetMin = Vector2.zero;
-            statsPill.offsetMax = Vector2.zero;
-            TextMeshProUGUI titleStatsTxt = CreateLabel("TitleStatsText", statsPill, "ÉTOILES  0 / 60   ·   SÉRIE MAX 0", 25f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.Center);
-            StretchFull(titleStatsTxt.rectTransform);
+            RectTransform titleBestPill = CreatePanel("TitleBestPill", titleOverlay, uiRounded, DominoPalette.Hex("#162152"));
+            titleBestPill.anchorMin = new Vector2(0.16f, 0.455f);
+            titleBestPill.anchorMax = new Vector2(0.84f, 0.515f);
+            titleBestPill.offsetMin = Vector2.zero;
+            titleBestPill.offsetMax = Vector2.zero;
+            TextMeshProUGUI titleBestTxt = CreateLabel("TitleBestText", titleBestPill, "RECORD  0   ·   NIVEAU 1", 28f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.Center);
+            StretchFull(titleBestTxt.rectTransform);
 
-            // Primary Play CTA at ~30% height
-            UnityEngine.UI.Button titlePlayBtn = CreateButton("TitlePlayButton", titleOverlay, uiRounded, DominoPalette.ElectricCyan, "JOUER · NIVEAU 1", 42f, DominoPalette.SlateNight, out TextMeshProUGUI titlePlayLbl);
+            UnityEngine.UI.Button titlePlayBtn = CreateGlossy3DButton("TitlePlayButton", titleOverlay, uiRounded,
+                DominoPalette.Hex("#28E074"), DominoPalette.Hex("#14994C"), "JOUER !", 50f, DominoPalette.Hex("#0B2418"), out _);
             RectTransform tpRt = titlePlayBtn.GetComponent<RectTransform>();
-            tpRt.anchorMin = new Vector2(0.12f, 0.25f);
-            tpRt.anchorMax = new Vector2(0.88f, 0.345f);
+            tpRt.anchorMin = new Vector2(0.14f, 0.24f);
+            tpRt.anchorMax = new Vector2(0.86f, 0.345f);
             tpRt.offsetMin = Vector2.zero;
             tpRt.offsetMax = Vector2.zero;
 
-            // Secondary Row: NIVEAUX + PARAMETRES
-            UnityEngine.UI.Button titleLevelsBtn = CreateButton("TitleLevelsButton", titleOverlay, uiRounded, DominoPalette.CardElevated, "NIVEAUX", 30f, DominoPalette.CrispFrost, out _);
-            RectTransform tlRt = titleLevelsBtn.GetComponent<RectTransform>();
-            tlRt.anchorMin = new Vector2(0.12f, 0.155f);
-            tlRt.anchorMax = new Vector2(0.485f, 0.23f);
-            tlRt.offsetMin = Vector2.zero;
-            tlRt.offsetMax = Vector2.zero;
-
-            UnityEngine.UI.Button titleSettingsBtn = CreateButton("TitleSettingsButton", titleOverlay, uiRounded, DominoPalette.CardElevated, "PARAMÈTRES", 28f, DominoPalette.MutedText, out _);
+            UnityEngine.UI.Button titleSettingsBtn = CreateGlossy3DButton("TitleSettingsButton", titleOverlay, uiRounded,
+                DominoPalette.Hex("#3955B8"), DominoPalette.Hex("#21347A"), "PARAMÈTRES", 30f, DominoPalette.CrispFrost, out _);
             RectTransform tsRt = titleSettingsBtn.GetComponent<RectTransform>();
-            tsRt.anchorMin = new Vector2(0.515f, 0.155f);
-            tsRt.anchorMax = new Vector2(0.88f, 0.23f);
+            tsRt.anchorMin = new Vector2(0.24f, 0.14f);
+            tsRt.anchorMax = new Vector2(0.76f, 0.215f);
             tsRt.offsetMin = Vector2.zero;
             tsRt.offsetMax = Vector2.zero;
 
-            // Subtle pulsing prompt line at bottom
-            TextMeshProUGUI titlePrompt = CreateLabel("TitlePromptText", titleOverlay, "UN DOIGT POUR PIVOTER · FERME LE CIRCUIT", 22f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
-            titlePrompt.rectTransform.anchorMin = new Vector2(0.08f, 0.07f);
-            titlePrompt.rectTransform.anchorMax = new Vector2(0.92f, 0.12f);
-            titlePrompt.rectTransform.offsetMin = Vector2.zero;
-            titlePrompt.rectTransform.offsetMax = Vector2.zero;
-
-            // ==================== 3. LEVEL SELECT OVERLAY (20 LEVELS + INFINITE) ====================
-            RectTransform lvlSelOverlay = CreatePanel("LevelSelectOverlay", safeRoot, uiRounded, DominoPalette.ScrimDark);
-            StretchFull(lvlSelOverlay);
-            lvlSelOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-
-            RectTransform lvlSelCard = CreatePanel("LevelSelectCard", lvlSelOverlay, uiRounded, DominoPalette.CardSurface);
-            lvlSelCard.anchorMin = new Vector2(0.05f, 0.10f);
-            lvlSelCard.anchorMax = new Vector2(0.95f, 0.90f);
-            lvlSelCard.offsetMin = Vector2.zero;
-            lvlSelCard.offsetMax = Vector2.zero;
-
-            TextMeshProUGUI lsHeader = CreateLabel("LevelSelectHeader", lvlSelCard, "NIVEAUX", 46f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Left);
-            lsHeader.rectTransform.anchorMin = new Vector2(0.05f, 0.90f);
-            lsHeader.rectTransform.anchorMax = new Vector2(0.45f, 0.97f);
-            lsHeader.rectTransform.offsetMin = Vector2.zero;
-            lsHeader.rectTransform.offsetMax = Vector2.zero;
-
-            TextMeshProUGUI lsStarsTxt = CreateLabel("LevelSelectStars", lvlSelCard, "ÉTOILES  0 / 60", 26f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.Center);
-            lsStarsTxt.rectTransform.anchorMin = new Vector2(0.40f, 0.90f);
-            lsStarsTxt.rectTransform.anchorMax = new Vector2(0.72f, 0.97f);
-            lsStarsTxt.rectTransform.offsetMin = Vector2.zero;
-            lsStarsTxt.rectTransform.offsetMax = Vector2.zero;
-
-            UnityEngine.UI.Button lsCloseBtn = CreateButton("LevelSelectCloseButton", lvlSelCard, uiRounded, DominoPalette.CardBorder, "FERMER", 24f, DominoPalette.CrispFrost, out _);
-            RectTransform lscRt = lsCloseBtn.GetComponent<RectTransform>();
-            lscRt.anchorMin = new Vector2(0.74f, 0.905f);
-            lscRt.anchorMax = new Vector2(0.95f, 0.965f);
-            lscRt.offsetMin = Vector2.zero;
-            lscRt.offsetMax = Vector2.zero;
-
-            // 4x5 Grid of 20 Handcrafted Levels
-            var lvlButtons = new UnityEngine.UI.Button[20];
-            var lvlBgs = new UnityEngine.UI.Image[20];
-            var lvlNums = new TextMeshProUGUI[20];
-            var lvlStars = new UnityEngine.UI.Image[60];
-
-            const int cols = 4;
-            const int rows = 5;
-            float gridLeft = 0.05f, gridRight = 0.95f, gridTop = 0.87f, gridBottom = 0.14f;
-            float cellW = (gridRight - gridLeft) / cols;
-            float cellH = (gridTop - gridBottom) / rows;
-
-            for (int i = 0; i < 20; i++)
-            {
-                int r = i / cols;
-                int c = i % cols;
-                int lvl = i + 1;
-                int ch = LevelDatabase.GetChapterForLevel(lvl);
-
-                float x0 = gridLeft + c * cellW + 0.012f;
-                float x1 = gridLeft + (c + 1) * cellW - 0.012f;
-                float y1 = gridTop - r * cellH - 0.010f;
-                float y0 = gridTop - (r + 1) * cellH + 0.010f;
-
-                UnityEngine.UI.Button b = CreateButton($"LevelBtn_{lvl}", lvlSelCard, uiRounded, DominoPalette.DeepChassis, "", 32f, DominoPalette.CrispFrost, out TextMeshProUGUI dummyLbl);
-                Object.DestroyImmediate(dummyLbl.gameObject);
-                RectTransform brt = b.GetComponent<RectTransform>();
-                brt.anchorMin = new Vector2(x0, y0);
-                brt.anchorMax = new Vector2(x1, y1);
-                brt.offsetMin = Vector2.zero;
-                brt.offsetMax = Vector2.zero;
-
-                // Chapter accent bar along top of tile
-                RectTransform bar = CreatePanel($"ChapterBar_{lvl}", brt, uiRounded, DominoPalette.ChapterAccent(ch));
-                bar.anchorMin = new Vector2(0.14f, 0.88f);
-                bar.anchorMax = new Vector2(0.86f, 0.94f);
-                bar.offsetMin = Vector2.zero;
-                bar.offsetMax = Vector2.zero;
-
-                TextMeshProUGUI numTxt = CreateLabel($"Num_{lvl}", brt, lvl.ToString(), 44f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
-                numTxt.rectTransform.anchorMin = new Vector2(0f, 0.34f);
-                numTxt.rectTransform.anchorMax = new Vector2(1f, 0.86f);
-                numTxt.rectTransform.offsetMin = Vector2.zero;
-                numTxt.rectTransform.offsetMax = Vector2.zero;
-
-                for (int s = 0; s < 3; s++)
-                {
-                    RectTransform srt = CreateRect($"Star_{lvl}_{s + 1}", brt);
-                    srt.anchorMin = new Vector2(0.5f, 0.18f);
-                    srt.anchorMax = new Vector2(0.5f, 0.18f);
-                    srt.anchoredPosition = new Vector2((s - 1) * 34f, 0f);
-                    srt.sizeDelta = new Vector2(28f, 28f);
-                    var simg = srt.gameObject.AddComponent<UnityEngine.UI.Image>();
-                    simg.sprite = uiStar;
-                    simg.color = DominoPalette.StarGold;
-                    simg.raycastTarget = false;
-                    lvlStars[i * 3 + s] = simg;
-                }
-
-                lvlButtons[i] = b;
-                lvlBgs[i] = b.GetComponent<UnityEngine.UI.Image>();
-                lvlNums[i] = numTxt;
-            }
-
-            // Infinite Mode Footer Button
-            UnityEngine.UI.Button infBtn = CreateButton("InfiniteModeButton", lvlSelCard, uiRounded, DominoPalette.EmptySlot, "MODE INFINI (TERMINE LE NIVEAU 20)", 25f, DominoPalette.MutedText, out TextMeshProUGUI infLbl);
-            RectTransform infRt = infBtn.GetComponent<RectTransform>();
-            infRt.anchorMin = new Vector2(0.05f, 0.04f);
-            infRt.anchorMax = new Vector2(0.95f, 0.115f);
-            infRt.offsetMin = Vector2.zero;
-            infRt.offsetMax = Vector2.zero;
-
-            lvlSelOverlay.gameObject.SetActive(false);
-
-            // ==================== 4. PAUSE & SETTINGS MODAL ====================
-            RectTransform pauseOverlay = CreatePanel("PauseModalOverlay", safeRoot, uiRounded, DominoPalette.ScrimDark);
+            // ==================== 3. PAUSE & SETTINGS MODAL ====================
+            RectTransform pauseOverlay = CreatePanel("PauseModalOverlay", safeRoot, uiRounded, new Color(0.04f, 0.07f, 0.20f, 0.86f));
             StretchFull(pauseOverlay);
             pauseOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
 
-            RectTransform pauseCard = CreatePanel("PauseCard", pauseOverlay, uiRounded, DominoPalette.CardSurface);
-            pauseCard.anchorMin = new Vector2(0.08f, 0.21f);
-            pauseCard.anchorMax = new Vector2(0.92f, 0.79f);
+            RectTransform pauseCard = CreatePanel("PauseCard", pauseOverlay, uiRounded, DominoPalette.Hex("#1B2863"));
+            pauseCard.anchorMin = new Vector2(0.08f, 0.22f);
+            pauseCard.anchorMax = new Vector2(0.92f, 0.78f);
             pauseCard.offsetMin = Vector2.zero;
             pauseCard.offsetMax = Vector2.zero;
 
-            TextMeshProUGUI pauseHeader = CreateLabel("PauseHeader", pauseCard, "PAUSE & RÉGLAGES", 44f, FontStyles.Bold, DominoPalette.ElectricCyan, TextAlignmentOptions.Center);
-            pauseHeader.rectTransform.anchorMin = new Vector2(0.05f, 0.85f);
+            TextMeshProUGUI pauseHeader = CreateLabel("PauseHeader", pauseCard, "PAUSE & RÉGLAGES", 44f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.Center);
+            pauseHeader.rectTransform.anchorMin = new Vector2(0.05f, 0.84f);
             pauseHeader.rectTransform.anchorMax = new Vector2(0.95f, 0.96f);
             pauseHeader.rectTransform.offsetMin = Vector2.zero;
             pauseHeader.rectTransform.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Slider musicSlider = CreateStyledSlider("MusicSlider", pauseCard, uiRounded, "MUSIQUE", 0.72f, 0.82f, DominoPalette.ElectricCyan);
-            UnityEngine.UI.Slider sfxSlider = CreateStyledSlider("SfxSlider", pauseCard, uiRounded, "EFFETS SFX", 0.59f, 0.69f, DominoPalette.SparkAmber);
+            UnityEngine.UI.Slider musicSlider = CreateStyledSlider("MusicSlider", pauseCard, uiRounded, "MUSIQUE", 0.70f, 0.80f, DominoPalette.Hex("#1EC8FF"));
+            UnityEngine.UI.Slider sfxSlider = CreateStyledSlider("SfxSlider", pauseCard, uiRounded, "EFFETS SFX", 0.56f, 0.66f, DominoPalette.Hex("#FFAA22"));
 
-            UnityEngine.UI.Button hapticsBtn = CreateButton("HapticsToggleButton", pauseCard, uiRounded, DominoPalette.DeepChassis, "VIBRATIONS : ON", 23f, DominoPalette.CrispFrost, out TextMeshProUGUI hapticsLbl);
+            UnityEngine.UI.Button hapticsBtn = CreateGlossy3DButton("HapticsToggle", pauseCard, uiRounded,
+                DominoPalette.Hex("#2F4596"), DominoPalette.Hex("#1B2A63"), "VIBRATIONS : ON", 22f, DominoPalette.CrispFrost, out TextMeshProUGUI hapticsLbl);
             RectTransform hapRt = hapticsBtn.GetComponent<RectTransform>();
-            hapRt.anchorMin = new Vector2(0.07f, 0.45f);
-            hapRt.anchorMax = new Vector2(0.485f, 0.545f);
+            hapRt.anchorMin = new Vector2(0.06f, 0.42f);
+            hapRt.anchorMax = new Vector2(0.485f, 0.52f);
             hapRt.offsetMin = Vector2.zero;
             hapRt.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Button shakeBtn = CreateButton("ShakeToggleButton", pauseCard, uiRounded, DominoPalette.DeepChassis, "SECOUSSES : ON", 23f, DominoPalette.CrispFrost, out TextMeshProUGUI shakeLbl);
+            UnityEngine.UI.Button shakeBtn = CreateGlossy3DButton("ShakeToggle", pauseCard, uiRounded,
+                DominoPalette.Hex("#2F4596"), DominoPalette.Hex("#1B2A63"), "SECOUSSES : ON", 22f, DominoPalette.CrispFrost, out TextMeshProUGUI shakeLbl);
             RectTransform shkRt = shakeBtn.GetComponent<RectTransform>();
-            shkRt.anchorMin = new Vector2(0.515f, 0.45f);
-            shkRt.anchorMax = new Vector2(0.93f, 0.545f);
+            shkRt.anchorMin = new Vector2(0.515f, 0.42f);
+            shkRt.anchorMax = new Vector2(0.94f, 0.52f);
             shkRt.offsetMin = Vector2.zero;
             shkRt.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Button resumeBtn = CreateButton("ResumeButton", pauseCard, uiRounded, DominoPalette.ElectricCyan, "REPRENDRE", 34f, DominoPalette.SlateNight, out _);
+            UnityEngine.UI.Button resumeBtn = CreateGlossy3DButton("ResumeButton", pauseCard, uiRounded,
+                DominoPalette.Hex("#28E074"), DominoPalette.Hex("#14994C"), "REPRENDRE", 34f, DominoPalette.Hex("#0B2418"), out _);
             RectTransform resRt = resumeBtn.GetComponent<RectTransform>();
-            resRt.anchorMin = new Vector2(0.07f, 0.28f);
-            resRt.anchorMax = new Vector2(0.93f, 0.40f);
+            resRt.anchorMin = new Vector2(0.06f, 0.24f);
+            resRt.anchorMax = new Vector2(0.94f, 0.37f);
             resRt.offsetMin = Vector2.zero;
             resRt.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Button pauseRestartBtn = CreateButton("PauseRestartButton", pauseCard, uiRounded, DominoPalette.CardElevated, "RECOMMENCER", 22f, DominoPalette.CrispFrost, out _);
+            UnityEngine.UI.Button pauseRestartBtn = CreateGlossy3DButton("PauseRestart", pauseCard, uiRounded,
+                DominoPalette.Hex("#FFAA22"), DominoPalette.Hex("#B86E0B"), "REJOUER", 26f, DominoPalette.Hex("#1F1406"), out _);
             RectTransform prRt = pauseRestartBtn.GetComponent<RectTransform>();
-            prRt.anchorMin = new Vector2(0.07f, 0.145f);
-            prRt.anchorMax = new Vector2(0.485f, 0.245f);
+            prRt.anchorMin = new Vector2(0.06f, 0.08f);
+            prRt.anchorMax = new Vector2(0.485f, 0.195f);
             prRt.offsetMin = Vector2.zero;
             prRt.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Button pauseLevelsBtn = CreateButton("PauseLevelsButton", pauseCard, uiRounded, DominoPalette.CardElevated, "NIVEAUX", 24f, DominoPalette.CrispFrost, out _);
-            RectTransform plRt = pauseLevelsBtn.GetComponent<RectTransform>();
-            plRt.anchorMin = new Vector2(0.515f, 0.145f);
-            plRt.anchorMax = new Vector2(0.93f, 0.245f);
-            plRt.offsetMin = Vector2.zero;
-            plRt.offsetMax = Vector2.zero;
-
-            UnityEngine.UI.Button pauseTitleBtn = CreateButton("PauseTitleButton", pauseCard, uiRounded, DominoPalette.DeepChassis, "ÉCRAN TITRE", 24f, DominoPalette.MutedText, out _);
+            UnityEngine.UI.Button pauseTitleBtn = CreateGlossy3DButton("PauseTitle", pauseCard, uiRounded,
+                DominoPalette.Hex("#3955B8"), DominoPalette.Hex("#21347A"), "ACCUEIL", 26f, DominoPalette.CrispFrost, out _);
             RectTransform ptRt = pauseTitleBtn.GetComponent<RectTransform>();
-            ptRt.anchorMin = new Vector2(0.07f, 0.04f);
-            ptRt.anchorMax = new Vector2(0.93f, 0.12f);
+            ptRt.anchorMin = new Vector2(0.515f, 0.08f);
+            ptRt.anchorMax = new Vector2(0.94f, 0.195f);
             ptRt.offsetMin = Vector2.zero;
             ptRt.offsetMax = Vector2.zero;
 
             pauseOverlay.gameObject.SetActive(false);
 
-            // ==================== 5. WIN MODAL ====================
-            RectTransform winOverlay = CreatePanel("WinModalOverlay", safeRoot, uiRounded, DominoPalette.ScrimDark);
-            StretchFull(winOverlay);
-            winOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            // ==================== 4. GAME OVER / REVIVE MODAL ====================
+            RectTransform overOverlay = CreatePanel("GameOverOverlay", safeRoot, uiRounded, new Color(0.04f, 0.07f, 0.20f, 0.88f));
+            StretchFull(overOverlay);
+            overOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
 
-            RectTransform winCard = CreatePanel("WinCard", winOverlay, uiRounded, DominoPalette.CardSurface);
-            winCard.anchorMin = new Vector2(0.07f, 0.22f);
-            winCard.anchorMax = new Vector2(0.93f, 0.78f);
-            winCard.offsetMin = Vector2.zero;
-            winCard.offsetMax = Vector2.zero;
+            RectTransform overCard = CreatePanel("GameOverCard", overOverlay, uiRounded, DominoPalette.Hex("#1B2863"));
+            overCard.anchorMin = new Vector2(0.08f, 0.24f);
+            overCard.anchorMax = new Vector2(0.92f, 0.76f);
+            overCard.offsetMin = Vector2.zero;
+            overCard.offsetMax = Vector2.zero;
 
-            TextMeshProUGUI winHeader = CreateLabel("WinHeader", winCard, "CIRCUIT PARFAIT !", 48f, FontStyles.Bold, DominoPalette.ElectricCyan, TextAlignmentOptions.Center);
-            winHeader.rectTransform.anchorMin = new Vector2(0.05f, 0.82f);
-            winHeader.rectTransform.anchorMax = new Vector2(0.95f, 0.95f);
-            winHeader.rectTransform.offsetMin = Vector2.zero;
-            winHeader.rectTransform.offsetMax = Vector2.zero;
+            TextMeshProUGUI overHeader = CreateLabel("OverHeader", overCard, "PLUS DE PLACE !", 50f, FontStyles.Bold, DominoPalette.Hex("#FF427A"), TextAlignmentOptions.Center);
+            overHeader.rectTransform.anchorMin = new Vector2(0.05f, 0.80f);
+            overHeader.rectTransform.anchorMax = new Vector2(0.95f, 0.94f);
+            overHeader.rectTransform.offsetMin = Vector2.zero;
+            overHeader.rectTransform.offsetMax = Vector2.zero;
 
-            var winStars = new UnityEngine.UI.Image[3];
-            for (int i = 0; i < 3; i++)
-            {
-                RectTransform wsRt = CreateRect($"WinStar_{i + 1}", winCard);
-                wsRt.anchorMin = new Vector2(0.5f, 0.64f);
-                wsRt.anchorMax = new Vector2(0.5f, 0.64f);
-                wsRt.anchoredPosition = new Vector2((i - 1) * 146f, 0f);
-                wsRt.sizeDelta = new Vector2(122f, 122f);
-                var img = wsRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-                img.sprite = uiStar;
-                img.color = DominoPalette.StarGold;
-                img.raycastTarget = false;
-                winStars[i] = img;
-            }
+            RectTransform newRecBadge = CreatePanel("NewRecordBadge", overCard, uiRounded, DominoPalette.StarGold);
+            newRecBadge.anchorMin = new Vector2(0.24f, 0.71f);
+            newRecBadge.anchorMax = new Vector2(0.76f, 0.79f);
+            newRecBadge.offsetMin = Vector2.zero;
+            newRecBadge.offsetMax = Vector2.zero;
+            TextMeshProUGUI nrTxt = CreateLabel("NewRecText", newRecBadge, "NOUVEAU RECORD !", 24f, FontStyles.Bold, DominoPalette.Hex("#1F1406"), TextAlignmentOptions.Center);
+            StretchFull(nrTxt.rectTransform);
+            newRecBadge.gameObject.SetActive(false);
 
-            TextMeshProUGUI winScore = CreateLabel("WinScoreText", winCard, "+500 PTS", 58f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
-            winScore.rectTransform.anchorMin = new Vector2(0.06f, 0.44f);
-            winScore.rectTransform.anchorMax = new Vector2(0.94f, 0.55f);
-            winScore.rectTransform.offsetMin = Vector2.zero;
-            winScore.rectTransform.offsetMax = Vector2.zero;
+            TextMeshProUGUI finalScore = CreateLabel("FinalScoreText", overCard, "0", 96f, FontStyles.Bold, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
+            finalScore.rectTransform.anchorMin = new Vector2(0.06f, 0.50f);
+            finalScore.rectTransform.anchorMax = new Vector2(0.94f, 0.69f);
+            finalScore.rectTransform.offsetMin = Vector2.zero;
+            finalScore.rectTransform.offsetMax = Vector2.zero;
 
-            TextMeshProUGUI winBreakdown = CreateLabel("WinBreakdownText", winCard, "CRISTAUX +240 · BONUS +450", 22f, FontStyles.Bold, DominoPalette.SparkAmber, TextAlignmentOptions.Center);
-            winBreakdown.rectTransform.anchorMin = new Vector2(0.06f, 0.36f);
-            winBreakdown.rectTransform.anchorMax = new Vector2(0.94f, 0.43f);
-            winBreakdown.rectTransform.offsetMin = Vector2.zero;
-            winBreakdown.rectTransform.offsetMax = Vector2.zero;
+            TextMeshProUGUI finalBest = CreateLabel("FinalBestText", overCard, "RECORD : 0", 28f, FontStyles.Bold, DominoPalette.StarGold, TextAlignmentOptions.Center);
+            finalBest.rectTransform.anchorMin = new Vector2(0.06f, 0.41f);
+            finalBest.rectTransform.anchorMax = new Vector2(0.94f, 0.49f);
+            finalBest.rectTransform.offsetMin = Vector2.zero;
+            finalBest.rectTransform.offsetMax = Vector2.zero;
 
-            TextMeshProUGUI winTotal = CreateLabel("WinTotalScoreText", winCard, "TOTAL : 500 PTS", 24f, FontStyles.Bold, DominoPalette.MutedText, TextAlignmentOptions.Center);
-            winTotal.rectTransform.anchorMin = new Vector2(0.06f, 0.28f);
-            winTotal.rectTransform.anchorMax = new Vector2(0.94f, 0.35f);
-            winTotal.rectTransform.offsetMin = Vector2.zero;
-            winTotal.rectTransform.offsetMax = Vector2.zero;
+            UnityEngine.UI.Button reviveBtn = CreateGlossy3DButton("ReviveButton", overCard, uiRounded,
+                DominoPalette.Hex("#1EC8FF"), DominoPalette.Hex("#0D7CB5"), "CONTINUER (BOMBE)", 32f, DominoPalette.Hex("#0D1538"), out _);
+            RectTransform revRt = reviveBtn.GetComponent<RectTransform>();
+            revRt.anchorMin = new Vector2(0.07f, 0.23f);
+            revRt.anchorMax = new Vector2(0.93f, 0.37f);
+            revRt.offsetMin = Vector2.zero;
+            revRt.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Button nextBtn = CreateButton("NextLevelButton", winCard, uiRounded, DominoPalette.ElectricCyan, "NIVEAU SUIVANT", 34f, DominoPalette.SlateNight, out _);
-            RectTransform nextRt = nextBtn.GetComponent<RectTransform>();
-            nextRt.anchorMin = new Vector2(0.07f, 0.145f);
-            nextRt.anchorMax = new Vector2(0.93f, 0.255f);
-            nextRt.offsetMin = Vector2.zero;
-            nextRt.offsetMax = Vector2.zero;
+            UnityEngine.UI.Button playAgainBtn = CreateGlossy3DButton("PlayAgainButton", overCard, uiRounded,
+                DominoPalette.Hex("#28E074"), DominoPalette.Hex("#14994C"), "REJOUER", 34f, DominoPalette.Hex("#0B2418"), out _);
+            RectTransform paRt = playAgainBtn.GetComponent<RectTransform>();
+            paRt.anchorMin = new Vector2(0.07f, 0.06f);
+            paRt.anchorMax = new Vector2(0.93f, 0.19f);
+            paRt.offsetMin = Vector2.zero;
+            paRt.offsetMax = Vector2.zero;
 
-            UnityEngine.UI.Button winReplayBtn = CreateButton("WinReplayButton", winCard, uiRounded, DominoPalette.DeepChassis, "REJOUER", 25f, DominoPalette.CrispFrost, out _);
-            RectTransform wrRt = winReplayBtn.GetComponent<RectTransform>();
-            wrRt.anchorMin = new Vector2(0.07f, 0.04f);
-            wrRt.anchorMax = new Vector2(0.485f, 0.125f);
-            wrRt.offsetMin = Vector2.zero;
-            wrRt.offsetMax = Vector2.zero;
+            overOverlay.gameObject.SetActive(false);
 
-            UnityEngine.UI.Button winLevelsBtn = CreateButton("WinLevelsButton", winCard, uiRounded, DominoPalette.CardElevated, "NIVEAUX", 25f, DominoPalette.CrispFrost, out _);
-            RectTransform wlRt = winLevelsBtn.GetComponent<RectTransform>();
-            wlRt.anchorMin = new Vector2(0.515f, 0.04f);
-            wlRt.anchorMax = new Vector2(0.93f, 0.125f);
-            wlRt.offsetMin = Vector2.zero;
-            wlRt.offsetMax = Vector2.zero;
-
-            winOverlay.gameObject.SetActive(false);
-
-            // ==================== 6. OUT OF MOVES MODAL ====================
-            RectTransform loseOverlay = CreatePanel("LoseModalOverlay", safeRoot, uiRounded, DominoPalette.ScrimDark);
-            StretchFull(loseOverlay);
-            loseOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-
-            RectTransform loseCard = CreatePanel("LoseCard", loseOverlay, uiRounded, DominoPalette.CardSurface);
-            loseCard.anchorMin = new Vector2(0.08f, 0.30f);
-            loseCard.anchorMax = new Vector2(0.92f, 0.70f);
-            loseCard.offsetMin = Vector2.zero;
-            loseCard.offsetMax = Vector2.zero;
-
-            TextMeshProUGUI loseHeader = CreateLabel("LoseHeader", loseCard, "COURT-CIRCUIT", 50f, FontStyles.Bold, DominoPalette.OverdriveMagenta, TextAlignmentOptions.Center);
-            loseHeader.rectTransform.anchorMin = new Vector2(0.06f, 0.72f);
-            loseHeader.rectTransform.anchorMax = new Vector2(0.94f, 0.90f);
-            loseHeader.rectTransform.offsetMin = Vector2.zero;
-            loseHeader.rectTransform.offsetMax = Vector2.zero;
-
-            TextMeshProUGUI loseSub = CreateLabel("LoseSubtitle", loseCard, "Plus de coups disponibles.\nRéessaie ou ajoute +3 coups !", 28f, FontStyles.Normal, DominoPalette.CrispFrost, TextAlignmentOptions.Center);
-            loseSub.rectTransform.anchorMin = new Vector2(0.08f, 0.42f);
-            loseSub.rectTransform.anchorMax = new Vector2(0.92f, 0.68f);
-            loseSub.rectTransform.offsetMin = Vector2.zero;
-            loseSub.rectTransform.offsetMax = Vector2.zero;
-
-            UnityEngine.UI.Button retryBtn = CreateButton("RetryButton", loseCard, uiRounded, DominoPalette.SparkAmber, "RECOMMENCER", 30f, DominoPalette.SlateNight, out _);
-            RectTransform retryRt = retryBtn.GetComponent<RectTransform>();
-            retryRt.anchorMin = new Vector2(0.08f, 0.10f);
-            retryRt.anchorMax = new Vector2(0.54f, 0.30f);
-            retryRt.offsetMin = Vector2.zero;
-            retryRt.offsetMax = Vector2.zero;
-
-            UnityEngine.UI.Button extraBtn = CreateButton("ExtraMovesButton", loseCard, uiRounded, DominoPalette.DeepChassis, "+3 COUPS", 30f, DominoPalette.ElectricCyan, out _);
-            RectTransform extraRt = extraBtn.GetComponent<RectTransform>();
-            extraRt.anchorMin = new Vector2(0.57f, 0.10f);
-            extraRt.anchorMax = new Vector2(0.92f, 0.30f);
-            extraRt.offsetMin = Vector2.zero;
-            extraRt.offsetMax = Vector2.zero;
-
-            loseOverlay.gameObject.SetActive(false);
-
-            // ==================== 7. TRANSITION FADE OVERLAY ====================
-            RectTransform fadeRt = CreateRect("TransitionFadeOverlay", canvasGo.transform);
-            StretchFull(fadeRt);
-            var fadeImg = fadeRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            fadeImg.color = new Color(DominoPalette.SlateNight.r, DominoPalette.SlateNight.g, DominoPalette.SlateNight.b, 0f);
-            fadeImg.raycastTarget = false;
-            fadeRt.gameObject.SetActive(false);
-
-            // ==================== WIRE SERIALIZED FIELDS ====================
-            SetSerializedField(hud, "board", board);
+            // ==================== WIRE HUD FIELDS ====================
+            SetSerializedField(hud, "game", game);
             SetSerializedField(hud, "monetizationHooks", hooks);
-            SetSerializedField(hud, "visualTheme", theme);
             SetSerializedField(hud, "safeAreaRoot", safeRoot);
-            SetSerializedField(hud, "transitionFadeImage", fadeImg);
-
             SetSerializedField(hud, "gameplayHudRoot", gameplayRoot.gameObject);
-            SetSerializedField(hud, "chapterTagText", chapterTag);
-            SetSerializedField(hud, "levelTitleText", lvlTitle);
-            SetSerializedField(hud, "levelSubtitleText", lvlSub);
-            SetSerializedField(hud, "crystalFillImage", crystalFillImg);
-            SetSerializedField(hud, "crystalsGoalText", crystalGoalTxt);
-            SetSerializedField(hud, "streakBadgeRoot", streakPill.gameObject);
-            SetSerializedField(hud, "streakBadgeText", streakTxt);
-            SetSerializedField(hud, "movesCountText", movesValue);
-            SetSerializedField(hud, "movesPillImage", movesPillImg);
-            SetSerializedField(hud, "hudStarImages", hudStars);
-            SetSerializedField(hud, "hudLevelsButton", hudLevelsBtn);
+            SetSerializedField(hud, "scoreText", scoreTxt);
+            SetSerializedField(hud, "bestScoreText", bestTxt);
+            SetSerializedField(hud, "levelLabelText", lvlTxt);
+            SetSerializedField(hud, "levelFillImage", lvlFillImg);
+            SetSerializedField(hud, "comboBadgeRoot", comboPill.gameObject);
+            SetSerializedField(hud, "comboBadgeText", comboTxt);
             SetSerializedField(hud, "pauseButton", pauseBtn);
-
-            SetSerializedField(hud, "mechanicToastRect", toastRect);
-            SetSerializedField(hud, "mechanicToastText", toastTxt);
-
-            SetSerializedField(hud, "undoButton", undoBtn);
             SetSerializedField(hud, "hintButton", hintBtn);
-            SetSerializedField(hud, "sparkButton", sparkBtn);
-            SetSerializedField(hud, "organizeButton", orgBtn);
-            SetSerializedField(hud, "restartSmallButton", replaySmallBtn);
-
+            SetSerializedField(hud, "bombButton", bombBtn);
+            SetSerializedField(hud, "restartButton", restartBtn);
+            SetSerializedField(hud, "calloutRect", calloutRt);
+            SetSerializedField(hud, "calloutText", calloutTxt);
             SetSerializedField(hud, "titleOverlayRoot", titleOverlay.gameObject);
-            SetSerializedField(hud, "titlePlayButtonRect", tpRt);
+            SetSerializedField(hud, "titlePlayBtnRect", tpRt);
             SetSerializedField(hud, "titlePlayButton", titlePlayBtn);
-            SetSerializedField(hud, "titlePlayButtonLabel", titlePlayLbl);
-            SetSerializedField(hud, "titleStatsText", titleStatsTxt);
-            SetSerializedField(hud, "titlePromptText", titlePrompt);
-            SetSerializedField(hud, "titleLevelsButton", titleLevelsBtn);
+            SetSerializedField(hud, "titleBestText", titleBestTxt);
             SetSerializedField(hud, "titleSettingsButton", titleSettingsBtn);
-
-            SetSerializedField(hud, "levelSelectOverlayRoot", lvlSelOverlay.gameObject);
-            SetSerializedField(hud, "levelSelectCardRect", lvlSelCard);
-            SetSerializedField(hud, "levelSelectStarsText", lsStarsTxt);
-            SetSerializedField(hud, "levelSelectCloseButton", lsCloseBtn);
-            SetSerializedField(hud, "levelGridButtons", lvlButtons);
-            SetSerializedField(hud, "levelGridBackgrounds", lvlBgs);
-            SetSerializedField(hud, "levelGridNumbers", lvlNums);
-            SetSerializedField(hud, "levelGridStarSlots", lvlStars);
-            SetSerializedField(hud, "infiniteModeButton", infBtn);
-            SetSerializedField(hud, "infiniteModeLabel", infLbl);
-
             SetSerializedField(hud, "pauseModalRoot", pauseOverlay.gameObject);
             SetSerializedField(hud, "pauseCardRect", pauseCard);
             SetSerializedField(hud, "musicSlider", musicSlider);
@@ -840,37 +536,66 @@ namespace Studio.Editor
             SetSerializedField(hud, "shakeToggleLabel", shakeLbl);
             SetSerializedField(hud, "resumeButton", resumeBtn);
             SetSerializedField(hud, "pauseRestartButton", pauseRestartBtn);
-            SetSerializedField(hud, "pauseLevelsButton", pauseLevelsBtn);
             SetSerializedField(hud, "pauseTitleButton", pauseTitleBtn);
-
-            SetSerializedField(hud, "winModalRoot", winOverlay.gameObject);
-            SetSerializedField(hud, "winCardRect", winCard);
-            SetSerializedField(hud, "winStarImages", winStars);
-            SetSerializedField(hud, "winScoreText", winScore);
-            SetSerializedField(hud, "winBreakdownText", winBreakdown);
-            SetSerializedField(hud, "winTotalScoreText", winTotal);
-            SetSerializedField(hud, "nextLevelButton", nextBtn);
-            SetSerializedField(hud, "winReplayButton", winReplayBtn);
-            SetSerializedField(hud, "winLevelsButton", winLevelsBtn);
-
-            SetSerializedField(hud, "loseModalRoot", loseOverlay.gameObject);
-            SetSerializedField(hud, "loseCardRect", loseCard);
-            SetSerializedField(hud, "retryButton", retryBtn);
-            SetSerializedField(hud, "extraMovesButton", extraBtn);
+            SetSerializedField(hud, "gameOverModalRoot", overOverlay.gameObject);
+            SetSerializedField(hud, "gameOverCardRect", overCard);
+            SetSerializedField(hud, "finalScoreText", finalScore);
+            SetSerializedField(hud, "finalBestText", finalBest);
+            SetSerializedField(hud, "newRecordBadge", newRecBadge.gameObject);
+            SetSerializedField(hud, "reviveButton", reviveBtn);
+            SetSerializedField(hud, "playAgainButton", playAgainBtn);
         }
 
-        private static UnityEngine.UI.Slider CreateStyledSlider(
+        /// <summary>
+        /// Creates a chunky glossy 3D mobile pill button (dark bottom 3D lip + vibrant face + subtle top gloss bar).
+        /// </summary>
+        private static UnityEngine.UI.Button CreateGlossy3DButton(
             string name,
             Transform parent,
             Sprite roundedSprite,
-            string caption,
-            float yMin,
-            float yMax,
-            Color fillColor)
+            Color faceColor,
+            Color lipColor,
+            string labelText,
+            float fontSize,
+            Color textColor,
+            out TextMeshProUGUI labelOut)
+        {
+            RectTransform lipRt = CreatePanel(name, parent, roundedSprite, lipColor);
+            var lipImg = lipRt.GetComponent<UnityEngine.UI.Image>();
+            lipImg.raycastTarget = true;
+
+            RectTransform faceRt = CreatePanel("Face", lipRt, roundedSprite, faceColor);
+            faceRt.anchorMin = Vector2.zero;
+            faceRt.anchorMax = Vector2.one;
+            faceRt.offsetMin = new Vector2(0f, 10f);
+            faceRt.offsetMax = Vector2.zero;
+
+            RectTransform glossRt = CreatePanel("Gloss", faceRt, roundedSprite, new Color(1f, 1f, 1f, 0.22f));
+            glossRt.anchorMin = new Vector2(0.06f, 0.58f);
+            glossRt.anchorMax = new Vector2(0.94f, 0.90f);
+            glossRt.offsetMin = Vector2.zero;
+            glossRt.offsetMax = Vector2.zero;
+
+            var btn = lipRt.gameObject.AddComponent<UnityEngine.UI.Button>();
+            btn.targetGraphic = faceRt.GetComponent<UnityEngine.UI.Image>();
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
+            colors.pressedColor = new Color(0.84f, 0.88f, 0.94f, 1f);
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+
+            labelOut = CreateLabel("Label", faceRt, labelText, fontSize, FontStyles.Bold, textColor, TextAlignmentOptions.Center);
+            StretchFull(labelOut.rectTransform);
+            return btn;
+        }
+
+        private static UnityEngine.UI.Slider CreateStyledSlider(
+            string name, Transform parent, Sprite roundedSprite, string caption, float yMin, float yMax, Color fillColor)
         {
             RectTransform row = CreateRect(name + "_Row", parent);
-            row.anchorMin = new Vector2(0.07f, yMin);
-            row.anchorMax = new Vector2(0.93f, yMax);
+            row.anchorMin = new Vector2(0.06f, yMin);
+            row.anchorMax = new Vector2(0.94f, yMax);
             row.offsetMin = Vector2.zero;
             row.offsetMax = Vector2.zero;
 
@@ -881,42 +606,34 @@ namespace Studio.Editor
             lbl.rectTransform.offsetMax = Vector2.zero;
 
             RectTransform sliderRt = CreateRect(name, row);
-            sliderRt.anchorMin = new Vector2(0.38f, 0.22f);
-            sliderRt.anchorMax = new Vector2(1f, 0.78f);
+            sliderRt.anchorMin = new Vector2(0.38f, 0.20f);
+            sliderRt.anchorMax = new Vector2(1f, 0.80f);
             sliderRt.offsetMin = Vector2.zero;
             sliderRt.offsetMax = Vector2.zero;
 
             var slider = sliderRt.gameObject.AddComponent<UnityEngine.UI.Slider>();
-            slider.minValue = 0f;
-            slider.maxValue = 1f;
-            slider.value = 0.8f;
+            slider.minValue = 0f; slider.maxValue = 1f; slider.value = 0.8f;
 
-            RectTransform bg = CreatePanel("Background", sliderRt, roundedSprite, DominoPalette.DeepChassis);
+            RectTransform bg = CreatePanel("Background", sliderRt, roundedSprite, DominoPalette.Hex("#10173D"));
             StretchFull(bg);
 
             RectTransform fillArea = CreateRect("Fill Area", sliderRt);
-            fillArea.anchorMin = Vector2.zero;
-            fillArea.anchorMax = Vector2.one;
-            fillArea.offsetMin = new Vector2(6f, 6f);
-            fillArea.offsetMax = new Vector2(-6f, -6f);
+            fillArea.anchorMin = Vector2.zero; fillArea.anchorMax = Vector2.one;
+            fillArea.offsetMin = new Vector2(6f, 6f); fillArea.offsetMax = new Vector2(-6f, -6f);
 
             RectTransform fill = CreatePanel("Fill", fillArea, roundedSprite, fillColor);
             StretchFull(fill);
 
             RectTransform handleArea = CreateRect("Handle Slide Area", sliderRt);
-            handleArea.anchorMin = Vector2.zero;
-            handleArea.anchorMax = Vector2.one;
-            handleArea.offsetMin = new Vector2(16f, 0f);
-            handleArea.offsetMax = new Vector2(-16f, 0f);
+            handleArea.anchorMin = Vector2.zero; handleArea.anchorMax = Vector2.one;
+            handleArea.offsetMin = new Vector2(16f, 0f); handleArea.offsetMax = new Vector2(-16f, 0f);
 
-            RectTransform handle = CreatePanel("Handle", handleArea, roundedSprite, DominoPalette.CrispFrost);
-            handle.sizeDelta = new Vector2(36f, 0f);
+            RectTransform handle = CreatePanel("Handle", handleArea, roundedSprite, Color.white);
+            handle.sizeDelta = new Vector2(38f, 0f);
             var handleImg = handle.GetComponent<UnityEngine.UI.Image>();
             handleImg.raycastTarget = true;
 
-            slider.fillRect = fill;
-            slider.handleRect = handle;
-            slider.targetGraphic = handleImg;
+            slider.fillRect = fill; slider.handleRect = handle; slider.targetGraphic = handleImg;
             return slider;
         }
 
@@ -927,8 +644,7 @@ namespace Studio.Editor
             if (existing != null) return existing;
 
             Sprite runtime = ProceduralSprites.RoundedRect(128, 28, 100f);
-            byte[] png = runtime.texture.EncodeToPNG();
-            File.WriteAllBytes(path, png);
+            File.WriteAllBytes(path, runtime.texture.EncodeToPNG());
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
 
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -951,18 +667,9 @@ namespace Studio.Editor
             if (existing != null) return existing;
 
             Sprite runtime = ProceduralSprites.Star5(128, 100f);
-            byte[] png = runtime.texture.EncodeToPNG();
-            File.WriteAllBytes(path, png);
+            File.WriteAllBytes(path, runtime.texture.EncodeToPNG());
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        }
-
-        private static void PositionBottomButton(RectTransform rt, float xMin, float xMax)
-        {
-            rt.anchorMin = new Vector2(xMin, 0.14f);
-            rt.anchorMax = new Vector2(xMax, 0.86f);
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
         }
 
         private static RectTransform CreateRect(string name, Transform parent)
@@ -974,10 +681,8 @@ namespace Studio.Editor
 
         private static void StretchFull(RectTransform rt)
         {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
         }
 
         private static RectTransform CreatePanel(string name, Transform parent, Sprite roundedSprite, Color color)
@@ -992,13 +697,7 @@ namespace Studio.Editor
         }
 
         private static TextMeshProUGUI CreateLabel(
-            string name,
-            Transform parent,
-            string text,
-            float fontSize,
-            FontStyles style,
-            Color color,
-            TextAlignmentOptions align)
+            string name, Transform parent, string text, float fontSize, FontStyles style, Color color, TextAlignmentOptions align)
         {
             RectTransform rt = CreateRect(name, parent);
             var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
@@ -1012,35 +711,6 @@ namespace Studio.Editor
             return tmp;
         }
 
-        private static UnityEngine.UI.Button CreateButton(
-            string name,
-            Transform parent,
-            Sprite roundedSprite,
-            Color bgColor,
-            string labelText,
-            float fontSize,
-            Color textColor,
-            out TextMeshProUGUI labelOut)
-        {
-            RectTransform rt = CreatePanel(name, parent, roundedSprite, bgColor);
-            var img = rt.GetComponent<UnityEngine.UI.Image>();
-            img.raycastTarget = true;
-
-            var btn = rt.gameObject.AddComponent<UnityEngine.UI.Button>();
-            btn.targetGraphic = img;
-            var colors = btn.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(0.92f, 0.96f, 1f, 1f);
-            colors.pressedColor = new Color(0.76f, 0.82f, 0.92f, 1f);
-            colors.disabledColor = new Color(1f, 1f, 1f, 0.36f);
-            colors.fadeDuration = 0.08f;
-            btn.colors = colors;
-
-            labelOut = CreateLabel("Label", rt, labelText, fontSize, FontStyles.Bold, textColor, TextAlignmentOptions.Center);
-            StretchFull(labelOut.rectTransform);
-            return btn;
-        }
-
         private static void SetSerializedField(object target, string fieldName, object value)
         {
             if (target == null) return;
@@ -1048,10 +718,7 @@ namespace Studio.Editor
             if (fi != null)
             {
                 fi.SetValue(target, value);
-                if (target is Object uo)
-                {
-                    EditorUtility.SetDirty(uo);
-                }
+                if (target is Object uo) EditorUtility.SetDirty(uo);
             }
         }
     }
