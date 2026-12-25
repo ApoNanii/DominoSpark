@@ -14,9 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DominoSpark.DominoVisualTheme
   tileBase: {fileID: 21300000, guid: 04e5054d20e081f44942d2437ffba1de, type: 3}
   tileLocked: {fileID: 21300000, guid: 6b905676a0e8b874dad4c70e2152d9eb, type: 3}
+  tileCrystalSocket: {fileID: 21300000, guid: e70a43ca36289724f9517a55d3a7fd6b, type: 3}
   nodeSource: {fileID: 21300000, guid: 26caab443eb6db44bab6f784ffc8e953, type: 3}
   nodeCrystalOff: {fileID: 21300000, guid: e8de6453f59705e429980413986150bc, type: 3}
   nodeCrystalOn: {fileID: 21300000, guid: e88a5adc75ade8a408a43b538e05c1d9, type: 3}
   nodeOverdrive: {fileID: 21300000, guid: 6945bf22e5782d149b50c2f9a1478006, type: 3}
+  nodeBridge: {fileID: 21300000, guid: 728a6bf816247ed45a4f054f22af60ed, type: 3}
+  nodePortal: {fileID: 21300000, guid: 24962656271c6e44192bc261a311f888, type: 3}
   fxSparkStar: {fileID: 21300000, guid: 58623a4c2e55f1e448bae7543544e2d0, type: 3}
   iconStar: {fileID: 21300000, guid: a4ec187caa265ab499ac0ea364a2417d, type: 3}

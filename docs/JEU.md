@@ -13,7 +13,7 @@
 
 ## 2. Boucle de jeu & Briques de Gameplay
 
-### Les 6 types de tuiles
+### Les 8 types de tuiles
 | Tuile | Rôle gameplay | Ports actifs (orientation `0°`) | Rotative |
 | :--- | :--- | :--- | :---: |
 | **1. Source (`Source`)** | Émetteur principal d'énergie ambre/cyan | Nord (`N`) *(orientable par niveau)* | Non (ancre fixe) |
@@ -21,7 +21,9 @@
 | **3. Miroir Coude (`Corner`)** | Prisme coudé à `90°` | Nord + Est (`N, E`) | Oui *(ou Verrouillé)* |
 | **4. Répartiteur (`Splitter`)** | Divise l'onde en **2 branches simultanées** | Ouest + Nord + Est (`W, N, E`) | Oui *(ou Verrouillé)* |
 | **5. Amplificateur (`Overdrive`)** | Carrefour 4 voies qui passe le faisceau en **Surcharge Magenta (`×2`)** | Nord + Est + Sud + Ouest (`N, E, S, W`) | Non (symétrique) |
-| **6. Cristal Cible (`Crystal`)** | Objectif à illuminer ; capte toute onde pointant vers lui | Omni-récepteur (capte tout port voisin pointant vers lui) | Non |
+| **6. Cristal Cible (`Crystal`)** | Objectif à illuminer sur socle octogonal ; capte toute onde pointant vers lui | Omni-récepteur | Non |
+| **7. Pont Croisé (`Bridge`)** | Viaduc isolé : `N↔S` surélevé ne touche jamais `E↔W` souterrain (Cyan & Magenta peuvent se croiser !) | 2 voies isolées (`N↔S` et `E↔W`) | Non |
+| **8. Portail Quantique (`Portal`)** | Paires liées par canal (Violet `#A970FF` / Émeraude `#36F0B6`) téléportant l'étincelle à distance par arc Bézier | Omni-récepteur & émetteur couplé | Non |
 
 ### Modificateur de tuile
 - **Tuile Verrouillée (`Locked`)** : entourée d'un cadre rivet bronze/ardoise ; ne tourne pas au tap (petit *shake* + son sourd sans coûter de coup). Sert d'indice structurel dans la déduction du niveau.
@@ -80,16 +82,17 @@ Style commun injecté sur chaque prompt :
 
 ---
 
-## 5. Architecture des Niveaux & Progression
+## 5. Architecture des Niveaux & Progression (v2.0)
 
-1. **15 niveaux conçus & vérifiés algorithmiquement** (`LevelDatabase.cs`) :
-   - **Niveaux 1–2 (`3×4`)** : Apprentissage sans texte (rotation simple, coude miroir, 1 cristal).
-   - **Niveaux 3–4 (`4×4`)** : Introduction du `T-Splitter` (2 à 3 cristaux illuminés en cascade).
-   - **Niveaux 5–7 (`4×5`)** : Introduction des **Tuiles Verrouillées** (ancres logiques) et de l'**Amplificateur Overdrive (`×2`)**.
-   - **Niveaux 8–15 (`4×5` puis `5×6`)** : Réseaux multi-branches (4 à 6 cristaux), leurres directionnels et par de coups tendu pour le `★★★`.
-2. **Mode Infini dès le Niveau 16 (`ProceduralLevelGenerator`)** :
-   - Génère un arbre couvrant aléatoire déterministe (seedé par numéro de niveau) depuis la Source vers `4–6` Cristaux sur une grille `5×6`, déduit les types exacts de tuiles (`Straight`, `Corner`, `Splitter`, `Overdrive`), verrouille `1–2` ancres clés, puis brouille les rotations d'un nombre exact de coups solvables (`parMoves + marge`).
-3. **Sauvegarde locale (`PlayerPrefs`)** : niveau courant, meilleur score total et étoiles par niveau conservés entre sessions.
+1. **20 niveaux conçus à la main & vérifiés algorithmiquement** (`LevelDatabase.cs`) répartis en **4 Chapitres** :
+   - **Chapitre I — Horlogerie Cyan (Niv. 1–5)** : Apprentissage fluide avec curseur tactile animé au Niveau 1, introduction des Miroirs, Splitters et Tuiles Rivetées (Niv. 5).
+   - **Chapitre II — Surcharge Magenta (Niv. 6–10)** : Introduction de l'Amplificateur Overdrive `×2` (Niv. 6), cascades multi-branches jusqu'à 5 cristaux (Niv. 10).
+   - **Chapitre III — Viaducs Isolés (Niv. 11–15)** : Introduction du **Pont Croisé (`Bridge`)** permettant à des branches Cyan et Magenta de se croiser sans contact.
+   - **Chapitre IV — Singularité Quantique (Niv. 16–20)** : Introduction des **Portails Quantiques (`Portal`)** simples et doubles (Violet + Émeraude), culminant sur la finale 6 cristaux *Symphonie Nova* (Niv. 20).
+2. **Mode Infini dès le Niveau 21 (`ProceduralLevelGenerator`)** :
+   - Génère un arbre couvrant aléatoire déterministe (seedé par numéro de niveau) depuis la Source vers `4–6` Cristaux sur une grille `5×6`, 100 % garanti solvable.
+3. **Progression, Écran Titre, Sélection & Série (`PlayerPrefs`)** :
+   - Écran Titre sur plateau vivant, Sélection des 20 niveaux + Mode Infini avec étoiles gagnées, bouton `ANNULER` (Undo), et multiplicateur de **Série de victoires** (`×1.25`, `×1.5`, `×2.0`).
 
 ---
 

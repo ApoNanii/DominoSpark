@@ -4,22 +4,36 @@ namespace DominoSpark
 {
     /// <summary>
     /// Studio AudioManager supporting CC0 / generated WAV clips in Assets/Resources/Audio/
-    /// with zero-silence harmonic C-major pentatonic procedural fallback clips.
+    /// with zero-silence harmonic C-major pentatonic procedural fallback clips,
+    /// persisted volume/haptics/shake settings, and smooth -6dB pause audio ducking.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
     public partial class AudioManager : MonoBehaviour
     {
         public static AudioManager Instance { get; private set; }
 
+        private const string PrefMuted = "DominoSpark_Muted";
+        private const string PrefSfxVol = "DominoSpark_SfxVol";
+        private const string PrefMusicVol = "DominoSpark_MusicVol";
+        private const string PrefHaptics = "DominoSpark_Haptics";
+        private const string PrefShake = "DominoSpark_Shake";
+
         [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.85f;
-        [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.25f;
+        [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.28f;
         [SerializeField] private bool isMuted = false;
+        [SerializeField] private bool hapticsEnabled = true;
+        [SerializeField] private bool screenShakeEnabled = true;
 
         private AudioSource sfxSource;
         private AudioSource ambientSource;
 
         private AudioClip clipRotate;
         private AudioClip clipLocked;
+        private AudioClip clipConnect;
+        private AudioClip clipBridge;
+        private AudioClip clipPortal;
+        private AudioClip clipOverdrive;
+        private AudioClip clipUndo;
         private AudioClip clipSparkLaunch;
         private AudioClip clipFizzle;
         private AudioClip clipWinChord;
@@ -27,20 +41,35 @@ namespace DominoSpark
         private AudioClip clipUiTap;
         private AudioClip clipAmbient;
         private readonly AudioClip[] crystalNotes = new AudioClip[6];
+        private readonly AudioClip[] starChimes = new AudioClip[3];
+
+        private float pauseDuckMultiplier = 1f;
+        private float targetDuckMultiplier = 1f;
 
         // C5, D5, E5, G5, A5, C6 (C-Major Pentatonic)
         private static readonly float[] PentatonicHz = { 523.25f, 587.33f, 659.25f, 783.99f, 880.00f, 1046.50f };
+        private static readonly float[] StarHz = { 659.25f, 783.99f, 1046.50f };
 
         public float SfxVolume
         {
             get => sfxVolume;
-            set { sfxVolume = Mathf.Clamp01(value); RefreshVolumes(); }
+            set
+            {
+                sfxVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PrefSfxVol, sfxVolume);
+                RefreshVolumes();
+            }
         }
 
         public float MusicVolume
         {
             get => musicVolume;
-            set { musicVolume = Mathf.Clamp01(value); RefreshVolumes(); }
+            set
+            {
+                musicVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PrefMusicVol, musicVolume);
+                RefreshVolumes();
+            }
         }
 
         public bool IsMuted
@@ -49,8 +78,28 @@ namespace DominoSpark
             set
             {
                 isMuted = value;
-                PlayerPrefs.SetInt("DominoSpark_Muted", isMuted ? 1 : 0);
+                PlayerPrefs.SetInt(PrefMuted, isMuted ? 1 : 0);
                 RefreshVolumes();
+            }
+        }
+
+        public bool HapticsEnabled
+        {
+            get => hapticsEnabled;
+            set
+            {
+                hapticsEnabled = value;
+                PlayerPrefs.SetInt(PrefHaptics, hapticsEnabled ? 1 : 0);
+            }
+        }
+
+        public bool ScreenShakeEnabled
+        {
+            get => screenShakeEnabled;
+            set
+            {
+                screenShakeEnabled = value;
+                PlayerPrefs.SetInt(PrefShake, screenShakeEnabled ? 1 : 0);
             }
         }
 
@@ -65,7 +114,11 @@ namespace DominoSpark
             }
             Instance = this;
 
-            isMuted = PlayerPrefs.GetInt("DominoSpark_Muted", 0) == 1;
+            isMuted = PlayerPrefs.GetInt(PrefMuted, 0) == 1;
+            sfxVolume = PlayerPrefs.GetFloat(PrefSfxVol, sfxVolume);
+            musicVolume = PlayerPrefs.GetFloat(PrefMusicVol, musicVolume);
+            hapticsEnabled = PlayerPrefs.GetInt(PrefHaptics, 1) == 1;
+            screenShakeEnabled = PlayerPrefs.GetInt(PrefShake, 1) == 1;
 
             sfxSource = gameObject.AddComponent<AudioSource>();
             sfxSource.playOnAwake = false;
@@ -89,16 +142,36 @@ namespace DominoSpark
             }
         }
 
+        private void Update()
+        {
+            if (!Mathf.Approximately(pauseDuckMultiplier, targetDuckMultiplier))
+            {
+                pauseDuckMultiplier = Mathf.MoveTowards(pauseDuckMultiplier, targetDuckMultiplier, Time.unscaledDeltaTime * 3.5f);
+                RefreshVolumes();
+            }
+        }
+
+        public void SetPausedDuck(bool paused)
+        {
+            // -6 dB ducking (~0.5 linear gain) when paused per game-shell floor
+            targetDuckMultiplier = paused ? 0.48f : 1.0f;
+        }
+
         private void RefreshVolumes()
         {
             if (sfxSource != null) sfxSource.volume = isMuted ? 0f : sfxVolume;
-            if (ambientSource != null) ambientSource.volume = isMuted ? 0f : musicVolume;
+            if (ambientSource != null) ambientSource.volume = isMuted ? 0f : (musicVolume * pauseDuckMultiplier);
         }
 
         private void LoadOrSynthesizeClips()
         {
-            clipRotate      = LoadOrBuild("Audio/sfx_rotate",      () => SynthClick(420f, 820f, 0.055f));
+            clipRotate      = LoadOrBuild("Audio/sfx_rotate",      () => SynthClick(520f, 920f, 0.055f));
             clipLocked      = LoadOrBuild("Audio/sfx_locked",      () => SynthClick(190f, 130f, 0.075f));
+            clipConnect     = LoadOrBuild("Audio/sfx_connect",     () => SynthBell(783.99f, 0.20f));
+            clipBridge      = LoadOrBuild("Audio/sfx_bridge",      () => SynthSweep(660f, 1280f, 0.14f));
+            clipPortal      = LoadOrBuild("Audio/sfx_portal",      () => SynthSweep(420f, 1260f, 0.28f));
+            clipOverdrive   = LoadOrBuild("Audio/sfx_overdrive",   () => SynthArpeggio(new[] { 392f, 523.25f, 659.25f }, 0.28f));
+            clipUndo        = LoadOrBuild("Audio/sfx_undo",        () => SynthClick(620f, 340f, 0.075f));
             clipSparkLaunch = LoadOrBuild("Audio/sfx_spark_launch",() => SynthSweep(320f, 960f, 0.16f));
             clipFizzle      = LoadOrBuild("Audio/sfx_fizzle",      () => SynthFizzle(0.14f));
             clipWinChord    = LoadOrBuild("Audio/sfx_win_chord",   () => SynthArpeggio(new[] { 523.25f, 659.25f, 783.99f, 1046.50f }, 0.48f));
@@ -111,6 +184,11 @@ namespace DominoSpark
                 int noteIdx = i;
                 crystalNotes[i] = LoadOrBuild($"Audio/sfx_crystal_{i + 1}", () => SynthBell(PentatonicHz[noteIdx], 0.28f));
             }
+            for (int i = 0; i < 3; i++)
+            {
+                int sIdx = i;
+                starChimes[i] = LoadOrBuild($"Audio/sfx_star_{i + 1}", () => SynthBell(StarHz[sIdx], 0.30f));
+            }
         }
 
         private static AudioClip LoadOrBuild(string resourcePath, System.Func<AudioClip> fallback)
@@ -122,6 +200,32 @@ namespace DominoSpark
         public void PlayRotate()
         {
             PlayOneShot(clipRotate, 0.85f, Random.Range(0.95f, 1.06f));
+        }
+
+        public void PlayConnect(int liveCount)
+        {
+            float pitch = Mathf.Clamp(0.92f + liveCount * 0.035f, 0.92f, 1.38f);
+            PlayOneShot(clipConnect, 0.48f, pitch);
+        }
+
+        public void PlayBridge()
+        {
+            PlayOneShot(clipBridge, 0.65f, Random.Range(0.97f, 1.05f));
+        }
+
+        public void PlayPortalWarp()
+        {
+            PlayOneShot(clipPortal, 0.82f, Random.Range(0.96f, 1.05f));
+        }
+
+        public void PlayOverdriveSurge()
+        {
+            PlayOneShot(clipOverdrive, 0.85f, 1.0f);
+        }
+
+        public void PlayUndo()
+        {
+            PlayOneShot(clipUndo, 0.72f, 1.0f);
         }
 
         public void PlayLocked()
@@ -141,6 +245,12 @@ namespace DominoSpark
             PlayOneShot(crystalNotes[idx], overdrive ? 1.0f : 0.9f, pitch);
         }
 
+        public void PlayStarChime(int starIndex)
+        {
+            int idx = Mathf.Clamp(starIndex, 0, starChimes.Length - 1);
+            PlayOneShot(starChimes[idx], 0.85f, 1.0f);
+        }
+
         public void PlayFizzle()
         {
             PlayOneShot(clipFizzle, 0.55f, Random.Range(0.95f, 1.05f));
@@ -149,6 +259,7 @@ namespace DominoSpark
         public void PlayWin()
         {
             PlayOneShot(clipWinChord, 0.95f, 1.0f);
+            TriggerHapticHeavy();
         }
 
         public void PlayOutOfMoves()
@@ -159,6 +270,14 @@ namespace DominoSpark
         public void PlayUiTap()
         {
             PlayOneShot(clipUiTap, 0.7f, 1.0f);
+        }
+
+        public void TriggerHapticHeavy()
+        {
+            if (!hapticsEnabled) return;
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            Handheld.Vibrate();
+#endif
         }
 
         private void PlayOneShot(AudioClip clip, float scale, float pitch)
@@ -268,7 +387,6 @@ namespace DominoSpark
             const int sr = 44100;
             int n = Mathf.RoundToInt(sr * duration);
             var data = new float[n];
-            // Seamless loop: integer number of cycles for C3 (130.5 Hz) & G3 (196 Hz)
             float f1 = Mathf.Round(130.81f * duration) / duration;
             float f2 = Mathf.Round(196.00f * duration) / duration;
             float f3 = Mathf.Round(261.63f * duration) / duration;

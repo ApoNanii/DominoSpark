@@ -54,6 +54,11 @@ namespace Studio.Editor
         }
 
         [MenuItem("Tools/Studio/Apply Android Portrait APK Settings")]
+        public static void ApplyAndroidSettingsMenu()
+        {
+            ApplyAndroidSettings(1);
+        }
+
         public static void ApplyAndroidSettings(int versionNumber = 1)
         {
             ApplyCommonProductMetadata();
@@ -61,7 +66,7 @@ namespace Studio.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.aponanii.dominospark");
             PlayerSettings.bundleVersion = $"1.{versionNumber}.0";
             PlayerSettings.Android.bundleVersionCode = Mathf.Max(1, versionNumber);
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
 
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
